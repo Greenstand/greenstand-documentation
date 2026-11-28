@@ -147,6 +147,16 @@ Limits:
        --exclude ".ua/,*.jar,*.enc"
        ```
 
+     - A repo with git symlinks (today `treetracker-infrastructure`, 29 of them), when the clone
+       is on a disk that refuses symlinks (git then sets `core.symlinks` to `false`): git writes
+       each symlink as a small text file that holds the target path, and the scan reads it as a
+       source file. Add each symlink path to the value, anchored with `/`. This command lists
+       them:
+
+       ```
+       git -C /tmp/<repo-name> ls-files -s | awk '$1 == "120000" { print "/" $4 }'
+       ```
+
      Then correct the project block of `/tmp/<repo-name>/.ua/knowledge-graph.json`. Do it
      before the next two skills copy the block. The viewer shows `project.name` as its title.
      It shows `project.description` in its info panel. `project.name` must be the repo name.

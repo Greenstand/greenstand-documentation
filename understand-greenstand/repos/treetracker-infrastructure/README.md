@@ -21,12 +21,12 @@ is Terraform/HCL.
 ## Snapshot
 
 - **Source repo:** [`Greenstand/treetracker-infrastructure`](https://github.com/Greenstand/treetracker-infrastructure)
-- **Source commit:** [`a740d11`](https://github.com/Greenstand/treetracker-infrastructure/commit/a740d11ffe60cb8d7f05b5006cf80583bd267aa5)
-- **Snapshot date:** 2026-09-03
-- **Primary language:** Terraform / HCL (HCL parsed to 306 resource nodes)
-- **Files analyzed:** 332
-- **Graph:** 506 nodes, 400 edges, 10 architecture layers, 13-step guided tour
-- **Domain graph:** 6 domains, 17 flows, 55 steps
+- **Source commit:** [`b2a0065`](https://github.com/Greenstand/treetracker-infrastructure/commit/b2a0065ee26545b915f708c8305a175881af3dfc)
+- **Snapshot date:** 2026-11-28
+- **Primary language:** Terraform / HCL (467 resource nodes: 397 from HCL, 70 from YAML)
+- **Files analyzed:** 334
+- **Graph:** 672 nodes, 1053 edges, 8 architecture layers, 15-step guided tour
+- **Domain graph:** 6 domains, 30 flows, 173 steps
 
 ## Contents
 
@@ -39,9 +39,9 @@ is Terraform/HCL.
 
 ## Business domains
 
-- **Cloud & Cluster Provisioning**: DOKS/Terraform, IAM/DNS/bastion, Sealed Secrets.
+- **Cloud & Cluster Provisioning**: DOKS/Terraform, IAM/bastion, Sealed Secrets.
 - **Database Platform**: managed PostgreSQL, per-microservice schema grants, backups.
-- **Ingress & Identity**: Ambassador API gateway, Keycloak.
+- **Ingress & Identity**: Ambassador API gateway, the DNS of the ingress hosts, Keycloak.
 - **Application & Data Platform**: RabbitMQ, Airflow, Solr/CKAN/OpenProject, static web apps and CDN.
 - **Observability & Alerting**: Prometheus/Grafana, Loki, Jaeger.
 - **Platform Operations & CI**: cluster access scripts, pre-commit and GitHub Actions.
