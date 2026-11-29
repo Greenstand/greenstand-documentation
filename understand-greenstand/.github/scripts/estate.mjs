@@ -358,18 +358,29 @@ export function readSharedResources(errors, fields, readable) {
   });
 }
 
-// Read the graph of a repo (repos/<name>/knowledge-graph.json) and check the shape of the parts
-// that the scripts read: a list of nodes, and the lists of edges, layers, and tour steps (each
-// optional). Return the graph, or record in errors what is wrong and return null. A missing graph
-// returns null with no error: loadEstate records it.
+// Read the graph of a repo (repos/<name>/knowledge-graph.json) and check its shape (readGraphFile).
+// A missing graph returns null with no error: loadEstate records it.
 export function readGraph(name, errors) {
-  const at = `repos/${name}/knowledge-graph.json`;
+  return readGraphFile(`repos/${name}/knowledge-graph.json`, "graph", errors);
+}
+
+// Read the domain graph of a repo (repos/<name>/domain-graph.json) and check its shape
+// (readGraphFile). A repo can lack a domain graph: a missing file returns null with no error.
+export function readDomainGraph(name, errors) {
+  return readGraphFile(`repos/${name}/domain-graph.json`, "domain graph", errors);
+}
+
+// Read the graph file at the path at, and check the shape of the parts that the scripts read: a
+// list of nodes, and the lists of edges, layers, and tour steps (each optional). Return the graph,
+// or record in errors what is wrong and return null. A missing file returns null with no error.
+// noun names the file in an error: "graph" or "domain graph".
+function readGraphFile(at, noun, errors) {
   if (!existsSync(join(root, at))) return null;
   // Wrap the value: readDocsFile returns null for an error, and the JSON text "null" is null too.
   const read = readDocsFile(at, errors, (text) => ({ graph: parseJson(text) }));
   if (read === null) return null;
   const { graph } = read;
-  if (!isObject(graph)) return errors.push(`${at}: the graph must be a JSON object`), null;
+  if (!isObject(graph)) return errors.push(`${at}: the ${noun} must be a JSON object`), null;
   const problems = [];
   const parts = [["nodes", "node"], ["edges", "edge"], ["layers", "layer"], ["tour", "tour step"]];
   for (const [key, item] of parts) {

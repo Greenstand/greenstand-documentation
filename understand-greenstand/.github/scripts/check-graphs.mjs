@@ -7,10 +7,15 @@
 // - The project block of the graph and of the domain graph (domain-graph.json) is correct. The
 //   viewer shows project.name as its title. It shows project.description in its info panel.
 //   The name is the repo name. The description has no note of the project scanner.
+// - The domain graph has the same shape as the graph: a list of nodes, and the lists of edges,
+//   layers, and tour steps (each optional). Each item of a list is a JSON object.
+// - The filePath of each domain step names a described file (a file that the graph has a node
+//   for). The viewer shows the code of the step from this file at the snapshot commit.
+// - The lineRange of a domain step is [start, end], with 1 <= start <= end. The viewer marks
+//   these lines. A domain step with no lineRange passes. The viewer then shows its file with no
+//   marked lines.
 // Usage: node check-graphs.mjs   exit 1 and show each problem (CI)
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { isObject, loadEstate, parseJson, readDocsFile, readGraph, root } from "./estate.mjs";
+import { isObject, loadEstate, readDomainGraph, readGraph } from "./estate.mjs";
 
 const IS_DATA = `is a node for a file of .ua/, the data directory of Understand-Anything. Regenerate the repo with --exclude ".ua/" (docs/regenerating.md, step 2).`;
 // A path in .ua/ at the root of the source repo: the filePath of a node, or the path in its ID
@@ -22,6 +27,15 @@ const inData = ({ id, filePath }) =>
 // The note of the project scanner: "Note: this project has over 100 source files; consider
 // scoping analysis to a subdirectory for faster results." An LLM writes it, so the words can vary.
 const SCANNER_NOTE = /note:\s*this project has (over|more than) 100 (source )?files/i;
+const RERUN_DOMAIN = "Run /understand-anything:understand-domain again, and check each step in the source (docs/regenerating.md, step 2).";
+// The viewer lowercases the type of a node. Then it reads "task" and "business_step" as "step"
+// (core/src/schema.ts of Understand-Anything: sanitizeGraph, then normalizeGraph).
+const STEP_TYPES = new Set(["step", "task", "business_step"]);
+const isDomainStep = (node) => typeof node.type === "string" && STEP_TYPES.has(node.type.toLowerCase());
+// The lines of a domain step: [start, end], two integers, 1 <= start <= end.
+const isLineRange = (r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && 1 <= r[0] && r[0] <= r[1];
+// The viewer reads null as no value.
+const isMissing = (value) => value === undefined || value === null;
 
 const { repos, errors } = loadEstate();
 
@@ -55,13 +69,24 @@ for (const { name } of repos) {
 
   checkProject(at, graph.project, name);
 
-  // A repo can lack a domain graph. Wrap the value: readDocsFile returns null for an error.
   const domainAt = `repos/${name}/domain-graph.json`;
-  if (!existsSync(join(root, domainAt))) continue;
-  const domain = readDocsFile(domainAt, errors, (text) => ({ graph: parseJson(text) }));
+  const domain = readDomainGraph(name, errors);
   if (domain === null) continue;
-  if (!isObject(domain.graph)) errors.push(`${domainAt}: the domain graph must be a JSON object`);
-  else checkProject(domainAt, domain.graph.project, name);
+  checkProject(domainAt, domain.project, name);
+
+  const describedFiles = new Set(graph.nodes.map((n) => n.filePath).filter((p) => typeof p === "string"));
+  domain.nodes.forEach((node, i) => {
+    if (!isDomainStep(node)) return;
+    const stepError = (why) => errors.push(`${domainAt}: ${node.id ?? `node ${i}`}: ${why} ${RERUN_DOMAIN}`);
+    if (isMissing(node.filePath)) {
+      stepError("the step has no filePath, so the viewer cannot show its code.");
+    } else if (!describedFiles.has(node.filePath)) {
+      stepError(`the file ${JSON.stringify(node.filePath)} is not a described file (knowledge-graph.json has no node for it), so the viewer cannot show its code.`);
+    }
+    if (!isMissing(node.lineRange) && !isLineRange(node.lineRange)) {
+      stepError(`the lineRange ${JSON.stringify(node.lineRange)} is not [start, end] with 1 <= start <= end, so the viewer cannot mark its lines.`);
+    }
+  });
 }
 
 if (errors.length) {

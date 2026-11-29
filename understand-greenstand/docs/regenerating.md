@@ -166,12 +166,20 @@ Limits:
      project has over 100 source files; ...") to the description of a repo with more than 100
      files.
    - `/understand-anything:understand-domain`: extracts the business domain flow. Run it with
-     the clone as the working directory.
+     the clone as the working directory. The viewer shows the code of each domain step. It
+     opens the `filePath` of the step at the snapshot commit. It marks the lines of the
+     `lineRange` of the step. So the `filePath` of a domain step must be the full repo path of
+     a described file. A described file is a file that `knowledge-graph.json` has a node for.
+     The `lineRange` of the step must hold the lines of the step in that file. Check each step
+     in the source.
    - `/understand-anything:understand-onboard`: renders the onboarding guide. Run it with the
      clone as the working directory.
 
    The `Estate index` check fails a pull request if a graph has a node for a file of `.ua/`, a
-   reference to a node that the graph does not have, or a wrong project block.
+   reference to a node that the graph does not have, or a wrong project block. It also fails a
+   pull request if the `filePath` of a domain step is not a described file. It also fails a pull
+   request if the `lineRange` of a domain step is not `[start, end]` with `1 <= start <= end`. A
+   domain step with no `lineRange` passes. The viewer then shows its file with no marked lines.
 
 3. Land the outputs under `repos/<repo-name>/`:
 
