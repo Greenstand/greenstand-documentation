@@ -6,8 +6,7 @@
       "config",
       "css",
       "dockerfile",
-      "enc",
-      "env-tfvars",
+      "ftl",
       "html",
       "javascript",
       "markdown",
@@ -15,51 +14,58 @@
       "python",
       "shell",
       "terraform",
-      "txt",
-      "unknown",
       "yaml"
     ],
     "frameworks": [
       "Docker",
-      "Terraform",
-      "GitHub Actions"
+      "GitHub Actions",
+      "Terraform"
     ],
-    "description": "Infrastructure-as-code that provisions and operates the Greenstand treetracker platform across DigitalOcean and AWS: Kubernetes clusters, a managed PostgreSQL data tier, API gateway and identity, application and data workloads, observability and operational tooling.",
-    "analyzedAt": "2026-09-03T00:00:00Z",
-    "gitCommitHash": "a740d11ffe60cb8d7f05b5006cf80583bd267aa5"
+    "description": "Cloud infrastructure for the treetracker project.",
+    "analyzedAt": "2026-11-28T19:37:16Z",
+    "gitCommitHash": "b2a0065ee26545b915f708c8305a175881af3dfc"
   },
   "nodes": [
     {
       "id": "domain:cloud-cluster-provisioning",
       "type": "domain",
       "name": "Cloud & Cluster Provisioning",
-      "summary": "Provisions the foundational cloud substrate with Terraform: DigitalOcean Kubernetes (DOKS) clusters and node pools, AWS/DigitalOcean IAM access, DNS, the bastion host and remote state backends. Also manages Bitnami Sealed Secrets so credentials live safely in git before workloads deploy.",
+      "summary": "This domain creates the base cloud resources with Terraform. It creates the DOKS clusters and their node pools for dev, test, and prod. It also creates the production bastion and the AWS IAM users of the platform. It gives operators the tools to keep the credentials of the cluster workloads in git as Sealed Secrets.",
       "tags": [
         "terraform",
-        "kubernetes",
         "digitalocean",
+        "kubernetes",
         "aws",
-        "iac",
         "secrets"
       ],
       "complexity": "complex",
       "domainMeta": {
         "entities": [
+          "Clusters and deploys",
           "DOKS cluster",
           "node pool",
-          "IAM user",
           "bastion",
-          "Sealed Secret",
-          "remote state backend"
+          "remote state backend",
+          "IAM user",
+          "Secrets in the cluster",
+          "Sealed Secret"
         ],
         "businessRules": [
-          "All state stored in S3-compatible DigitalOcean Spaces backends",
-          "Node pools segregate microservices, cloud-services and monitoring workloads",
-          "Credentials committed to git only as kubeseal-encrypted SealedSecrets"
+          "Each DOKS cluster has the lifecycle setting prevent_destroy. This setting stops Terraform from deleting the cluster.",
+          "Each DOKS cluster has a default node pool and three role node pools: microservices, cloud-services, and monitoring.",
+          "The dev node pools scale automatically. The prod node pools have fixed node counts.",
+          "Every node pool carries the tag treetracker-database-access.",
+          "The test folder links cluster.tf to the dev folder. The test cluster gets the dev node pool layout.",
+          "The DOKS cluster stacks keep their remote state in Spaces buckets. The aws_access stack keeps its remote state in the AWS bucket treetracker-infrastructure.",
+          "An operator sources a setup_keys.sh script before a Terraform run. The script reads the keys from ~/.netrc.",
+          "A Sealed Secret holds only encrypted values. Only the sealed-secrets controller of the target cluster can decrypt it."
         ],
         "crossDomainInteractions": [
-          "Provides clusters and secrets consumed by Ingress & Identity, Application & Data Platform and Observability",
-          "Establishes network and IAM foundation for the Database Platform"
+          "The database firewall trusts the tags of the DOKS node pools and of the bastion (Database Platform).",
+          "The API gateway and Keycloak run on the DOKS clusters (Ingress & Identity).",
+          "Airflow, the message broker, and CKAN run on the cloud-services-node-pool (Application & Data Platform).",
+          "The metrics stack and Loki run on the monitoring-node-pool (Observability & Alerting).",
+          "Operator scripts load the keys for the remote state backends (Platform Operations & CI)."
         ]
       }
     },
@@ -67,258 +73,460 @@
       "id": "flow:provision-doks-cluster",
       "type": "flow",
       "name": "Provision DOKS Cluster",
-      "summary": "Terraform provisions a DigitalOcean Kubernetes cluster with dedicated microservices, cloud-services and monitoring node pools per environment.",
+      "summary": "Terraform creates one DOKS cluster per environment folder (dev, test, prod) with a default node pool and three role node pools. The test folder links its cluster, backend, and provider files to the dev folder.",
       "tags": [
         "terraform",
-        "kubernetes",
-        "provisioning"
+        "doks",
+        "node-pool"
       ],
-      "complexity": "complex",
+      "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "terraform apply (kubernetes/terraform)",
+        "entryPoint": "terraform apply -var-file=<env>.env.tfvars (kubernetes/terraform/<env>)",
         "entryType": "cli"
       }
     },
     {
-      "id": "step:provision-doks-cluster:configure-provider",
+      "id": "step:provision-doks-cluster:load-state-keys",
       "type": "step",
-      "name": "Configure provider & backend",
-      "summary": "Declare the DigitalOcean and Kubernetes providers and the Spaces remote state backend for the environment.",
+      "name": "Load State and API Keys",
+      "summary": "The operator sources this script before a Terraform run. It reads the Spaces key pair and the DigitalOcean API token from ~/.netrc. The remote state backend uses the Spaces key pair. The digitalocean provider uses the API token.",
       "tags": [
-        "terraform",
-        "backend"
+        "credentials",
+        "netrc"
       ],
       "complexity": "simple",
-      "filePath": "kubernetes/terraform/dev/provider.tf",
+      "filePath": "kubernetes/terraform/dev/setup_keys.sh",
       "lineRange": [
-        0,
-        0
+        7,
+        12
       ]
     },
     {
-      "id": "step:provision-doks-cluster:set-variables",
+      "id": "step:provision-doks-cluster:configure-remote-state",
       "type": "step",
-      "name": "Set cluster variables",
-      "summary": "Supply cluster name and backend bucket via environment tfvars files.",
+      "name": "Configure the Remote State Backend",
+      "summary": "The remote state backend (Terraform backend type s3) keeps the state key terraform-kubernetes.tfstate on the sfo2 Spaces endpoint. The bucket comes from the backend-config.tfvars of each folder: treetracker-dev-terraform, treetracker-test-terraform, or treetracker-production-terraform.",
       "tags": [
-        "terraform",
-        "config"
+        "remote-state",
+        "spaces"
       ],
       "complexity": "simple",
-      "filePath": "kubernetes/terraform/prod/prod.env.tfvars",
+      "filePath": "kubernetes/terraform/dev/backend.tf",
       "lineRange": [
-        0,
-        0
+        2,
+        18
       ]
     },
     {
-      "id": "step:provision-doks-cluster:define-cluster",
+      "id": "step:provision-doks-cluster:name-cluster",
       "type": "step",
-      "name": "Define cluster & node pools",
-      "summary": "Declare the DOKS cluster plus autoscaling microservices, cloud-services and monitoring node pools.",
+      "name": "Name the Cluster",
+      "summary": "The variable file sets cluster_name to dev-k8s-treetracker. The test and prod folders set test-k8s-treetracker and prod-k8s-treetracker.",
       "tags": [
-        "kubernetes",
+        "variables"
+      ],
+      "complexity": "simple",
+      "filePath": "kubernetes/terraform/dev/dev.env.tfvars",
+      "lineRange": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "step:provision-doks-cluster:define-dev-cluster",
+      "type": "step",
+      "name": "Define the Dev Cluster",
+      "summary": "The cluster resource creates the DOKS cluster in sfo2 at version 1.32.13-do.2 with auto-upgrade and prevent_destroy. Its default node pool scales from one to two nodes.",
+      "tags": [
+        "doks",
+        "cluster"
+      ],
+      "complexity": "moderate",
+      "filePath": "kubernetes/terraform/dev/cluster.tf",
+      "lineRange": [
+        3,
+        23
+      ]
+    },
+    {
+      "id": "step:provision-doks-cluster:add-role-node-pools",
+      "type": "step",
+      "name": "Add the Role Node Pools",
+      "summary": "Three node pools scale automatically: microservices-node-pool (1 to 3 nodes), cloud-services-node-pool (1 to 4), and monitoring-node-pool (0 to 3). Every pool carries the tag treetracker-database-access. The test folder links this file. The test cluster gets the same pools.",
+      "tags": [
+        "node-pool",
         "autoscaling"
       ],
       "complexity": "moderate",
       "filePath": "kubernetes/terraform/dev/cluster.tf",
       "lineRange": [
-        0,
-        0
+        25,
+        60
       ]
     },
     {
-      "id": "step:provision-doks-cluster:apply",
+      "id": "step:provision-doks-cluster:define-prod-cluster",
       "type": "step",
-      "name": "Apply Terraform",
-      "summary": "Run terraform apply to create the cluster and register its kubeconfig for downstream workloads.",
+      "name": "Define the Prod Cluster",
+      "summary": "The prod folder creates the DOKS cluster in nyc1 at the latest 1.25.x version. Its node pools have fixed sizes: a default pool of 2 nodes, 5 microservices nodes, 8 cloud-services nodes, and 3 monitoring nodes.",
       "tags": [
-        "terraform",
-        "apply"
+        "doks",
+        "cluster",
+        "prod"
+      ],
+      "complexity": "moderate",
+      "filePath": "kubernetes/terraform/prod/cluster.tf",
+      "lineRange": [
+        3,
+        55
+      ]
+    },
+    {
+      "id": "step:provision-doks-cluster:wire-kubernetes-provider",
+      "type": "step",
+      "name": "Wire the Kubernetes Provider",
+      "summary": "The provider file pins the digitalocean provider to ~> 2.40 and looks up the dev-k8s-treetracker cluster by name. It feeds the endpoint, token, and CA certificate of that cluster to the kubernetes provider. Line 22 refers to the data source as kuberntes-cluster, a name that the file does not declare.",
+      "tags": [
+        "provider",
+        "kubernetes"
       ],
       "complexity": "simple",
-      "filePath": "kubernetes/terraform/prod/backend-config.tfvars",
+      "filePath": "kubernetes/terraform/dev/provider.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        24
       ]
     },
     {
-      "id": "flow:provision-cloud-access",
+      "id": "flow:provision-bastion",
       "type": "flow",
-      "name": "Provision Cloud Access, DNS & Bastion",
-      "summary": "Terraform provisions scoped AWS/DigitalOcean IAM users and access keys, DNS records and the bastion host used to reach private resources.",
+      "name": "Provision Production Bastion",
+      "summary": "Terraform creates the production bastion (jump host) in nyc1 through a Greenstand bastion Terraform module.",
       "tags": [
         "terraform",
-        "iam",
-        "dns",
         "bastion"
       ],
-      "complexity": "complex",
+      "complexity": "simple",
       "domainMeta": {
-        "entryPoint": "terraform apply (aws_access, bastion)",
+        "entryPoint": "terraform apply (bastion)",
         "entryType": "cli"
       }
     },
     {
-      "id": "step:provision-cloud-access:define-iam-users",
+      "id": "step:provision-bastion:configure-provider",
       "type": "step",
-      "name": "Define IAM users & policies",
-      "summary": "Provision scoped AWS IAM users, access keys and inline policies for services such as CloudFront and backups.",
+      "name": "Configure the Provider",
+      "summary": "The stack declares the do_token input and pins the digitalocean provider at version 1.22.2.",
       "tags": [
-        "iam",
-        "aws"
-      ],
-      "complexity": "moderate",
-      "filePath": "aws_access/terraform/users.tf",
-      "lineRange": [
-        0,
-        0
-      ]
-    },
-    {
-      "id": "step:provision-cloud-access:provision-dns",
-      "type": "step",
-      "name": "Provision DNS records",
-      "summary": "Create DigitalOcean domain and CNAME records that alias service hosts to the cluster ingress.",
-      "tags": [
-        "dns",
-        "digitalocean"
+        "provider"
       ],
       "complexity": "simple",
-      "filePath": "api_gateway/terraform/dns.tf",
+      "filePath": "bastion/provider.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        15
       ]
     },
     {
-      "id": "step:provision-cloud-access:deploy-bastion",
+      "id": "step:provision-bastion:keep-state",
       "type": "step",
-      "name": "Deploy bastion host",
-      "summary": "Instantiate the external terraform-digitalocean-bastion module for secure access to private resources.",
+      "name": "Keep State in Spaces",
+      "summary": "The remote state backend stores terraform-bastion.tfstate in the Spaces bucket treetracker-production-terraform.",
       "tags": [
-        "bastion",
-        "networking"
-      ],
-      "complexity": "simple",
-      "filePath": "bastion/bastion.tf",
-      "lineRange": [
-        0,
-        0
-      ]
-    },
-    {
-      "id": "step:provision-cloud-access:configure-state",
-      "type": "step",
-      "name": "Configure remote state",
-      "summary": "Store bastion and access Terraform state in the S3-compatible Spaces backend.",
-      "tags": [
-        "terraform",
-        "backend"
+        "remote-state",
+        "spaces"
       ],
       "complexity": "simple",
       "filePath": "bastion/backend.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        17
+      ]
+    },
+    {
+      "id": "step:provision-bastion:create-bastion",
+      "type": "step",
+      "name": "Create the Bastion",
+      "summary": "The module call creates the bastion in nyc1 with the prefix production and the tag bastion. The database firewall trusts this tag.",
+      "tags": [
+        "bastion",
+        "module"
+      ],
+      "complexity": "simple",
+      "filePath": "bastion/bastion.tf",
+      "lineRange": [
+        1,
+        7
+      ]
+    },
+    {
+      "id": "flow:provision-aws-access-users",
+      "type": "flow",
+      "name": "Provision AWS Access Users",
+      "summary": "Terraform creates AWS IAM users with access keys and inline policies for the static website deploys and the bulk data uploads.",
+      "tags": [
+        "terraform",
+        "aws",
+        "iam"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "terraform apply (aws_access/terraform)",
+        "entryType": "cli"
+      }
+    },
+    {
+      "id": "step:provision-aws-access-users:load-aws-keys",
+      "type": "step",
+      "name": "Load AWS Keys",
+      "summary": "The operator sources this script before a Terraform run. It reads the AWS key pair from the aws.treetracker.org line of ~/.netrc. The AWS stack uses this key pair.",
+      "tags": [
+        "credentials",
+        "netrc"
+      ],
+      "complexity": "simple",
+      "filePath": "aws_access/terraform/setup_keys.sh",
+      "lineRange": [
+        7,
+        11
+      ]
+    },
+    {
+      "id": "step:provision-aws-access-users:keep-state",
+      "type": "step",
+      "name": "Keep State in the AWS Bucket",
+      "summary": "The remote state backend stores the state under the key cdn-info in the AWS bucket treetracker-infrastructure in us-east-1.",
+      "tags": [
+        "remote-state",
+        "s3"
+      ],
+      "complexity": "simple",
+      "filePath": "aws_access/terraform/backend.tf",
+      "lineRange": [
+        2,
+        8
+      ]
+    },
+    {
+      "id": "step:provision-aws-access-users:create-site-deploy-user",
+      "type": "step",
+      "name": "Create the Static Website Deploy User",
+      "summary": "The cf_user IAM user gets an access key and a policy with full CloudFront access. The policy also allows object access and listing on the buckets of the web map sites, the admin panel sites, and the dev wallet site.",
+      "tags": [
+        "iam",
+        "cloudfront",
+        "static-website"
+      ],
+      "complexity": "moderate",
+      "filePath": "aws_access/terraform/users.tf",
+      "lineRange": [
+        1,
+        137
+      ]
+    },
+    {
+      "id": "step:provision-aws-access-users:create-bulk-data-consumers",
+      "type": "step",
+      "name": "Create the Bulk Data Consumer Users",
+      "summary": "Bulk-Data-Consumer-Prod reads objects in treetracker-production-batch-uploads and receives and deletes the messages of an SQS queue. Two sibling files create the same user for dev and test.",
+      "tags": [
+        "iam",
+        "batch-upload",
+        "sqs"
+      ],
+      "complexity": "simple",
+      "filePath": "aws_access/terraform/bulk-data-consumer-prod.tf",
+      "lineRange": [
+        1,
+        43
+      ]
+    },
+    {
+      "id": "step:provision-aws-access-users:create-bulk-data-tester",
+      "type": "step",
+      "name": "Create the Bulk Data Tester User",
+      "summary": "Bulk-Data-Tester-Test uploads into the test and dev batch-upload buckets and reads the production batch-upload bucket.",
+      "tags": [
+        "iam",
+        "batch-upload"
+      ],
+      "complexity": "simple",
+      "filePath": "aws_access/terraform/bulk-data-tester-test.tf",
+      "lineRange": [
+        1,
+        56
       ]
     },
     {
       "id": "flow:manage-sealed-secrets",
       "type": "flow",
       "name": "Manage Sealed Secrets",
-      "summary": "Encrypts Kubernetes credentials with kubeseal so they can be committed to git, and deploys the Sealed Secrets controller and web UI.",
+      "summary": "An operator encrypts a credential with kubeseal for one cluster and namespace. The result is a Sealed Secret (Kind SealedSecret) that can live in git. The sealed-secrets controller in the cluster turns it back into a Secret.",
       "tags": [
-        "secrets",
+        "sealed-secrets",
         "kubeseal",
-        "gitops"
+        "credentials"
       ],
       "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "create-secret.sh",
+        "entryPoint": "sealed-secrets/scripts/create-secret.sh",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:manage-sealed-secrets:create-secret",
+      "id": "step:manage-sealed-secrets:install-controller",
       "type": "step",
-      "name": "Seal a secret",
-      "summary": "Encrypt a plain Kubernetes secret into a SealedSecret with kubeseal for safe storage in git.",
+      "name": "Install the Controller and kubeseal",
+      "summary": "The README tells the operator to apply the manifest of the sealed-secrets controller v0.13.1 to the cluster and to install the kubeseal client.",
       "tags": [
-        "kubeseal",
-        "secrets"
+        "sealed-secrets",
+        "install"
       ],
       "complexity": "simple",
-      "filePath": "sealed-secrets/scripts/create-secret.sh",
+      "filePath": "sealed-secrets/README.md",
       "lineRange": [
-        0,
-        0
+        33,
+        42
       ]
     },
     {
-      "id": "step:manage-sealed-secrets:create-db-secret",
+      "id": "step:manage-sealed-secrets:seal-secret",
       "type": "step",
-      "name": "Seal database connection secret",
-      "summary": "Build the service database URI and seal it as the database-connection secret.",
+      "name": "Seal One Secret",
+      "summary": "The script takes a resource name, a key, and a value from flags or prompts. It renders a dry-run Secret to a file. Then it switches to the chosen kubectl context and seals the file with kubeseal. At the end, it deletes the plain Secret file.",
       "tags": [
-        "secrets",
-        "database"
+        "kubeseal",
+        "script"
+      ],
+      "complexity": "moderate",
+      "filePath": "sealed-secrets/scripts/create-secret.sh",
+      "lineRange": [
+        4,
+        58
+      ]
+    },
+    {
+      "id": "step:manage-sealed-secrets:build-database-uri",
+      "type": "step",
+      "name": "Build a Database URI",
+      "summary": "The helper takes the database role prefix s_ or m_ and a schema name. It reads the password of that database role with doctl. It also reads the host of the managed Postgres cluster. It builds a PostgreSQL URI for the treetracker database.",
+      "tags": [
+        "database",
+        "doctl",
+        "script"
+      ],
+      "complexity": "simple",
+      "filePath": "sealed-secrets/scripts/get-database-uri.sh",
+      "lineRange": [
+        4,
+        26
+      ]
+    },
+    {
+      "id": "step:manage-sealed-secrets:seal-service-connection",
+      "type": "step",
+      "name": "Seal the Service Connection",
+      "summary": "The wrapper builds the URI of the service role s_<schema> and seals it as resource database-connection with key db.",
+      "tags": [
+        "database",
+        "kubeseal"
       ],
       "complexity": "simple",
       "filePath": "sealed-secrets/scripts/create-database-secret.sh",
       "lineRange": [
-        0,
-        0
+        4,
+        9
+      ]
+    },
+    {
+      "id": "step:manage-sealed-secrets:seal-migration-connection",
+      "type": "step",
+      "name": "Seal the Migration Connection",
+      "summary": "The wrapper builds the URI of the migration role m_<schema> and seals it as resource database-migration-connection with key db.",
+      "tags": [
+        "database",
+        "kubeseal"
+      ],
+      "complexity": "simple",
+      "filePath": "sealed-secrets/scripts/create-database-migration-secret.sh",
+      "lineRange": [
+        4,
+        9
+      ]
+    },
+    {
+      "id": "step:manage-sealed-secrets:seal-broker-connection",
+      "type": "step",
+      "name": "Seal the Message Broker Connection",
+      "summary": "The script asks for a RabbitMQ user and password. It builds an amqp connection string to rabbitmqcluster-main.rabbitmq-cluster. It seals the string as resource rabbitmq-connection with key messageQueue.",
+      "tags": [
+        "rabbitmq",
+        "kubeseal"
+      ],
+      "complexity": "simple",
+      "filePath": "sealed-secrets/scripts/create-rabbitmq-secret.sh",
+      "lineRange": [
+        5,
+        16
       ]
     },
     {
       "id": "step:manage-sealed-secrets:deploy-web-ui",
       "type": "step",
-      "name": "Deploy Sealed Secrets web UI",
-      "summary": "Ansible playbook deploys the sealed-secrets web UI to manage encrypted secrets.",
+      "name": "Deploy the Sealed Secrets Web UI",
+      "summary": "The sealed-secrets-web playbook runs this Ansible role. It installs the bakito sealed-secrets-web chart v2.6.1 in kube-system, with values that pin the web UI to the cloud-services-node-pool.",
       "tags": [
         "ansible",
-        "deployment"
+        "helm",
+        "ui"
       ],
       "complexity": "simple",
-      "filePath": "sealed-secrets/sealed-secrets-web-playbook.yml",
+      "filePath": "sealed-secrets/roles/sealed-secrets-web/tasks/main.yml",
       "lineRange": [
-        0,
-        0
+        2,
+        16
       ]
     },
     {
       "id": "domain:database-platform",
       "type": "domain",
       "name": "Database Platform",
-      "summary": "Provisions and governs the managed PostgreSQL data tier for the treetracker microservices: the DigitalOcean managed cluster with read replica, per-microservice schemas with least-privilege role grants, pgpool routing and S3 backup storage.",
+      "summary": "This domain creates and governs the PostgreSQL data tier. Terraform creates the prod managed Postgres cluster with its firewall, its read replica, and its databases. A second Terraform stack creates the microservice schemas, the database roles, and their grants. The domain also holds the pgpool connection pooler and the storage for database backups. The shared database is the treetracker database on the managed Postgres cluster.",
       "tags": [
         "postgresql",
         "terraform",
         "database",
-        "grants",
-        "backup"
+        "grants"
       ],
       "complexity": "complex",
       "domainMeta": {
         "entities": [
+          "Shared database",
           "Managed Postgres cluster",
+          "read replica",
           "microservice schema",
-          "role",
+          "database role",
           "grant",
           "default privilege",
-          "backup bucket"
+          "backup bucket",
+          "connection pooler"
         ],
         "businessRules": [
-          "Fifteen per-microservice schemas each instantiated from the shared microservice_schema module",
-          "Roles receive least-privilege grants and default privileges per schema",
-          "Firewall rules restrict database access to trusted sources"
+          "Terraform creates only the prod managed Postgres cluster. The dev and test database-grants roots connect to clusters that this repo does not create.",
+          "The shared database is the treetracker database on the managed Postgres cluster.",
+          "The database firewall trusts the tags treetracker-database-access and bastion and three fixed IP addresses.",
+          "The microservice_schema module gives each schema a service role s_<schema> and a migration role m_<schema>.",
+          "The service role gets SELECT, INSERT, and UPDATE on tables by default. The reporting and denormalized schemas add DELETE.",
+          "Default privileges give the service role and readonlyuser access to the new tables of the migration role.",
+          "The keycloak and airflow schemas do not use the module. Their service roles get CREATE on the schema. Keycloak and Airflow run their own migrations.",
+          "The prod root applies the extra grants after it creates the wallet schema.",
+          "The production pgpool overlay connects to a read-only host of treetracker-cluster."
         ],
         "crossDomainInteractions": [
-          "Supplies the keycloak schema consumed by Ingress & Identity",
-          "Backs Airflow, CKAN and other services in the Application & Data Platform",
-          "Relies on Cloud & Cluster Provisioning for network and IAM foundation"
+          "The Sealed Secret scripts build connection URIs for the service and migration roles (Cloud & Cluster Provisioning).",
+          "Keycloak uses the keycloak schema as s_keycloak (Ingress & Identity).",
+          "Airflow uses the airflow schema as s_airflow (Application & Data Platform).",
+          "CKAN uses the ckan and ckan_datastore databases (Application & Data Platform)."
         ]
       }
     },
@@ -326,11 +534,11 @@
       "id": "flow:provision-managed-postgres",
       "type": "flow",
       "name": "Provision Managed Postgres",
-      "summary": "Terraform provisions the DigitalOcean managed PostgreSQL cluster, its databases, read replica and firewall rules.",
+      "summary": "Terraform creates the prod managed Postgres cluster treetracker-cluster with its firewall, a read replica, and five logical databases. The README states that Terraform manages only this prod cluster.",
       "tags": [
         "terraform",
         "postgresql",
-        "provisioning"
+        "digitalocean"
       ],
       "complexity": "moderate",
       "domainMeta": {
@@ -339,171 +547,394 @@
       }
     },
     {
-      "id": "step:provision-managed-postgres:declare-provider",
+      "id": "step:provision-managed-postgres:load-state-keys",
       "type": "step",
-      "name": "Declare provider",
-      "summary": "Configure the DigitalOcean provider and do_token authentication for the database stack.",
+      "name": "Load State Keys",
+      "summary": "The operator sources this script. It reads the Spaces key pair from the digitalocean.production.treetracker.org line of ~/.netrc. The remote state backend uses this key pair.",
       "tags": [
-        "terraform",
-        "provider"
+        "credentials",
+        "netrc"
       ],
       "complexity": "simple",
-      "filePath": "database/terraform/provider.tf",
+      "filePath": "database/terraform/setup_keys.sh",
       "lineRange": [
-        0,
-        0
+        6,
+        8
       ]
     },
     {
-      "id": "step:provision-managed-postgres:define-cluster",
+      "id": "step:provision-managed-postgres:keep-state",
       "type": "step",
-      "name": "Define Postgres cluster",
-      "summary": "Declare the DigitalOcean managed PostgreSQL 11 cluster (2 nodes) serving as the production database.",
+      "name": "Keep State in Spaces",
+      "summary": "The remote state backend stores terraform-database.tfstate in the Spaces bucket treetracker-production-terraform.",
+      "tags": [
+        "remote-state",
+        "spaces"
+      ],
+      "complexity": "simple",
+      "filePath": "database/terraform/backend.tf",
+      "lineRange": [
+        1,
+        17
+      ]
+    },
+    {
+      "id": "step:provision-managed-postgres:create-cluster",
+      "type": "step",
+      "name": "Create the Managed Postgres Cluster",
+      "summary": "The resource creates treetracker-cluster: PostgreSQL 11, size db-s-4vcpu-8gb, two nodes, region nyc1.",
       "tags": [
         "postgresql",
         "cluster"
       ],
-      "complexity": "moderate",
+      "complexity": "simple",
       "filePath": "database/terraform/database.tf",
       "lineRange": [
-        0,
-        0
+        2,
+        9
       ]
     },
     {
-      "id": "step:provision-managed-postgres:define-databases",
+      "id": "step:provision-managed-postgres:restrict-trusted-sources",
       "type": "step",
-      "name": "Define databases",
-      "summary": "Create per-service databases such as ckan within the managed cluster.",
+      "name": "Restrict Access to Trusted Sources",
+      "summary": "The firewall lets in resources with the tag treetracker-database-access (the DOKS node pools) or the tag bastion, and three fixed IP addresses.",
       "tags": [
-        "postgresql",
+        "firewall",
+        "network"
+      ],
+      "complexity": "simple",
+      "filePath": "database/terraform/database.tf",
+      "lineRange": [
+        19,
+        46
+      ]
+    },
+    {
+      "id": "step:provision-managed-postgres:add-read-replica",
+      "type": "step",
+      "name": "Add a Read Replica",
+      "summary": "The replica read-replica runs at size db-s-2vcpu-4gb in nyc1.",
+      "tags": [
+        "replica"
+      ],
+      "complexity": "simple",
+      "filePath": "database/terraform/database.tf",
+      "lineRange": [
+        48,
+        53
+      ]
+    },
+    {
+      "id": "step:provision-managed-postgres:create-databases",
+      "type": "step",
+      "name": "Create the Logical Databases",
+      "summary": "The stack creates five databases: treetracker (the shared database), data_pipeline, ckan, ckan_datastore, and world_bank_backup.",
+      "tags": [
         "database"
       ],
       "complexity": "simple",
       "filePath": "database/terraform/database.tf",
       "lineRange": [
-        0,
-        0
+        64,
+        87
       ]
     },
     {
       "id": "flow:provision-schema-grants",
       "type": "flow",
-      "name": "Provision Schema & Grants",
-      "summary": "Fans out to per-microservice schemas via the reusable microservice_schema module, creating roles and least-privilege table and default privilege grants.",
+      "name": "Provision Microservice Schemas and Grants",
+      "summary": "Terraform on the cyrilgdn/postgresql provider creates one microservice schema per service in the shared database, with a service role, a migration role, and their grants. The dev, test, and prod roots connect to three different managed Postgres clusters.",
       "tags": [
         "terraform",
         "postgresql",
-        "grants",
-        "rbac"
+        "schema",
+        "grants"
       ],
       "complexity": "complex",
       "domainMeta": {
-        "entryPoint": "terraform apply (database-grants)",
+        "entryPoint": "terraform apply -var-file=<env>.env.tfvars (database-grants/terraform/<env>)",
         "entryType": "cli"
       }
     },
     {
-      "id": "step:provision-schema-grants:invoke-module",
+      "id": "step:provision-schema-grants:connect-as-admin",
       "type": "step",
-      "name": "Invoke schema module",
-      "summary": "The prod root module fans out to fifteen per-microservice schemas through the microservice_schema submodule.",
+      "name": "Connect as doadmin",
+      "summary": "The prod root declares the host, port, and password inputs and pins cyrilgdn/postgresql 1.22.0. It defines two connections as doadmin with sslmode require: the alias treetracker and the alias data_pipeline. No variable file sets the doadmin password. Terraform asks the operator for it.",
       "tags": [
-        "terraform",
-        "module"
+        "provider",
+        "postgresql"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/prod/provider.tf",
+      "lineRange": [
+        1,
+        46
+      ]
+    },
+    {
+      "id": "step:provision-schema-grants:call-schema-modules",
+      "type": "step",
+      "name": "Call One Module per Schema",
+      "summary": "The prod root calls 14 schema folders and the extra folder, all on the treetracker connection. The extra module waits for the wallet schema.",
+      "tags": [
+        "module",
+        "schema"
       ],
       "complexity": "moderate",
       "filePath": "database-grants/terraform/prod/main.tf",
       "lineRange": [
-        0,
-        0
+        2,
+        109
       ]
     },
     {
-      "id": "step:provision-schema-grants:create-schema-role",
+      "id": "step:provision-schema-grants:create-schema-and-service-role",
       "type": "step",
-      "name": "Create schema & role",
-      "summary": "The microservice_schema module provisions a schema and its owning service role.",
+      "name": "Create the Schema and the Service Role",
+      "summary": "The module creates the schema with prevent_destroy and the owner doadmin. It creates the service role s_<schema> with a random password. The service role gets USAGE on the schema and grants on its tables and sequences. The table grants are SELECT, INSERT, and UPDATE by default. The service role also gets default privileges on the new tables and sequences of the migration role. The code calls this role service_user.",
       "tags": [
-        "postgresql",
-        "schema"
+        "schema",
+        "service-role",
+        "grants"
+      ],
+      "complexity": "moderate",
+      "filePath": "database-grants/terraform/prod/modules/microservice_schema/main.tf",
+      "lineRange": [
+        1,
+        65
+      ]
+    },
+    {
+      "id": "step:provision-schema-grants:create-migration-role",
+      "type": "step",
+      "name": "Create the Migration Role",
+      "summary": "The module creates the migration role m_<schema> with a random password. This database role gets USAGE and CREATE on the schema. It gets INSERT, SELECT, REFERENCES, UPDATE, and DELETE on the tables of the schema. The schema migrations run as this role. The code calls this role migration_user.",
+      "tags": [
+        "migration-role",
+        "grants"
       ],
       "complexity": "simple",
       "filePath": "database-grants/terraform/prod/modules/microservice_schema/main.tf",
       "lineRange": [
-        0,
-        0
+        67,
+        104
       ]
     },
     {
-      "id": "step:provision-schema-grants:grant-table-privileges",
+      "id": "step:provision-schema-grants:grant-read-only-access",
       "type": "step",
-      "name": "Grant table privileges",
-      "summary": "Grant SELECT/INSERT/UPDATE/DELETE on schema tables to the service role, e.g. s_keycloak.",
+      "name": "Grant Read-Only Access",
+      "summary": "The module gives readonlyuser USAGE on the schema, SELECT on its tables and sequences, and default SELECT on the new tables of the migration role.",
+      "tags": [
+        "read-only",
+        "grants"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/prod/modules/microservice_schema/main.tf",
+      "lineRange": [
+        107,
+        139
+      ]
+    },
+    {
+      "id": "step:provision-schema-grants:add-cross-schema-reads",
+      "type": "step",
+      "name": "Add Cross-Schema Reads for Query",
+      "summary": "The query folder calls the module and then lets s_query read the messaging, treetracker, stakeholder, and regions schemas. It also gives s_query USAGE on the public schema.",
       "tags": [
         "grants",
-        "rbac"
+        "query"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/prod/schemas/query/main.tf",
+      "lineRange": [
+        2,
+        77
+      ]
+    },
+    {
+      "id": "step:provision-schema-grants:hand-write-keycloak-schema",
+      "type": "step",
+      "name": "Hand-Write the Keycloak Schema",
+      "summary": "The keycloak folder does not call the module. It creates the keycloak schema and one service role s_keycloak. The service role gets USAGE and CREATE on the schema. Keycloak runs its own migrations with this role. The airflow folder follows the same pattern for s_airflow.",
+      "tags": [
+        "keycloak",
+        "schema"
       ],
       "complexity": "simple",
       "filePath": "database-grants/terraform/prod/schemas/keycloak/main.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        44
       ]
     },
     {
-      "id": "step:provision-schema-grants:create-readonly-user",
+      "id": "step:provision-schema-grants:vary-dev-schemas",
       "type": "step",
-      "name": "Create read-only user",
-      "summary": "Provision a cross-schema read-only role for reporting and analytics access.",
+      "name": "Vary the Schema Set in Dev",
+      "summary": "The dev root calls 15 schema folders. It adds a dev-only queue schema and a dev copy of messaging with DELETE. It does not call the extra folder. The test root links its main.tf to the prod root.",
       "tags": [
-        "grants",
-        "readonly"
+        "dev",
+        "schema"
       ],
       "complexity": "simple",
+      "filePath": "database-grants/terraform/dev/main.tf",
+      "lineRange": [
+        1,
+        105
+      ]
+    },
+    {
+      "id": "flow:provision-database-users",
+      "type": "flow",
+      "name": "Provision Human and Legacy Database Roles",
+      "summary": "The prod database-grants root also creates database roles that do not belong to one microservice schema. These roles are human logins, a read-only role, legacy application roles, and a machine role.",
+      "tags": [
+        "terraform",
+        "postgresql",
+        "roles"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "terraform apply -var-file=prod.env.tfvars (database-grants/terraform/prod)",
+        "entryType": "cli"
+      }
+    },
+    {
+      "id": "step:provision-database-users:create-human-roles",
+      "type": "step",
+      "name": "Create the Human Roles",
+      "summary": "The file creates seven human login roles with random passwords: accountant, token_issuer, treetracker_admin, treetracker_analyst, treetracker_manager, token_trading_admin, and wallet_operator.",
+      "tags": [
+        "roles",
+        "human"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/prod/human-users.tf",
+      "lineRange": [
+        2,
+        95
+      ]
+    },
+    {
+      "id": "step:provision-database-users:grant-wallet-operator",
+      "type": "step",
+      "name": "Grant the Wallet Operator Access",
+      "summary": "The extra module gives wallet_operator USAGE and CREATE on five schemas: wallet, public, herbarium, stakeholder, and treetracker. It also gives read and write access to their tables and sequences. The README explains why these grants live in a separate folder. The grants must run after Terraform creates the schemas.",
+      "tags": [
+        "grants",
+        "wallet"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/prod/extra/main.tf",
+      "lineRange": [
+        1,
+        128
+      ]
+    },
+    {
+      "id": "step:provision-database-users:create-read-only-role",
+      "type": "step",
+      "name": "Create the Read-Only Role",
+      "summary": "The file creates the readonlyuser login role and 39 grant and default-privilege blocks. The blocks give it read access to the public, import, operations, token_management, and other schemas of the treetracker database.",
+      "tags": [
+        "read-only",
+        "grants"
+      ],
+      "complexity": "moderate",
       "filePath": "database-grants/terraform/prod/read-only-user.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        376
+      ]
+    },
+    {
+      "id": "step:provision-database-users:keep-legacy-roles",
+      "type": "step",
+      "name": "Keep the Legacy Application Roles",
+      "summary": "The file keeps the legacy roles treetracker and data_pipeline. The data_pipeline role lives in the data_pipeline database and gets read and write grants on its public schema.",
+      "tags": [
+        "roles",
+        "legacy"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/prod/legacy-db-users.tf",
+      "lineRange": [
+        1,
+        43
+      ]
+    },
+    {
+      "id": "step:provision-database-users:create-machine-role",
+      "type": "step",
+      "name": "Create the Machine Role",
+      "summary": "The file creates the cvat_annotator login role with a random password.",
+      "tags": [
+        "roles",
+        "machine"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/prod/remote-machine-users.tf",
+      "lineRange": [
+        1,
+        12
+      ]
+    },
+    {
+      "id": "step:provision-database-users:create-test-read-only-role",
+      "type": "step",
+      "name": "Create the Test Read-Only Role",
+      "summary": "The test root creates only the readonlyuser role, without the explicit grants of prod. It links main.tf and the schema folders to prod. The module grants give readonlyuser its access.",
+      "tags": [
+        "read-only",
+        "test"
+      ],
+      "complexity": "simple",
+      "filePath": "database-grants/terraform/test/read-only-user.tf",
+      "lineRange": [
+        1,
+        12
       ]
     },
     {
       "id": "flow:database-backup",
       "type": "flow",
       "name": "Database Backup Storage",
-      "summary": "Provisions the backup IAM user and S3-compatible bucket used to store managed PostgreSQL backups.",
+      "summary": "Terraform creates the AWS S3 bucket that stores the backups of the production database and the IAM user that writes them. No file in this repo runs the backup job.",
       "tags": [
-        "backup",
-        "s3",
-        "iam"
+        "terraform",
+        "aws",
+        "backup"
       ],
-      "complexity": "moderate",
+      "complexity": "simple",
       "domainMeta": {
         "entryPoint": "terraform apply (database-backup-storage)",
         "entryType": "cli"
       }
     },
     {
-      "id": "step:database-backup:provision-backup-user",
+      "id": "step:database-backup:keep-state",
       "type": "step",
-      "name": "Provision backup IAM user",
-      "summary": "Create the database-backups IAM user with an access key and S3 backup policy.",
+      "name": "Keep State in the AWS Bucket",
+      "summary": "The remote state backend stores database-backup-storage.tfstate in the AWS bucket treetracker-infrastructure.",
       "tags": [
-        "iam",
-        "backup"
+        "remote-state",
+        "s3"
       ],
       "complexity": "simple",
-      "filePath": "aws_access/terraform/database-backups.tf",
+      "filePath": "database-backup-storage/backend.tf",
       "lineRange": [
-        0,
-        0
+        2,
+        8
       ]
     },
     {
-      "id": "step:database-backup:provision-backup-bucket",
+      "id": "step:database-backup:create-backup-bucket",
       "type": "step",
-      "name": "Provision backup bucket",
-      "summary": "Provision the production backups storage bucket for PostgreSQL dumps.",
+      "name": "Create the Backup Bucket",
+      "summary": "The private bucket treetracker-production-backups carries the tags Name Production Backups and Environment Production.",
       "tags": [
         "s3",
         "backup"
@@ -511,41 +942,193 @@
       "complexity": "simple",
       "filePath": "database-backup-storage/production-backups.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        9
+      ]
+    },
+    {
+      "id": "step:database-backup:create-backup-user",
+      "type": "step",
+      "name": "Create the Backup IAM User",
+      "summary": "The aws_access stack creates the Database-Backups-Prod IAM user and its access key. The inline policy lets the user list, read, write, and delete the objects of the backup bucket.",
+      "tags": [
+        "iam",
+        "backup"
+      ],
+      "complexity": "simple",
+      "filePath": "aws_access/terraform/database-backups.tf",
+      "lineRange": [
+        1,
+        48
+      ]
+    },
+    {
+      "id": "flow:deploy-pgpool",
+      "type": "flow",
+      "name": "Deploy pgpool Connection Pooler",
+      "summary": "A kustomize base runs the pgpool connection pooler with a query cache in the pgpool namespace. The test and production overlays replace its configuration. A CronJob warms the cache with tile requests.",
+      "tags": [
+        "pgpool",
+        "kustomize",
+        "cache"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "kubectl kustomize deployment/overlays/<env> | kubectl apply -f - (pgpool)",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:deploy-pgpool:bundle-base",
+      "type": "step",
+      "name": "Bundle the Base",
+      "summary": "The base lists the pgpool-config ConfigMap, the treetracker-pgpool Deployment and Service, the pgpool namespace, and the tile-pre-request CronJob.",
+      "tags": [
+        "kustomize"
+      ],
+      "complexity": "simple",
+      "filePath": "pgpool/deployment/base/kustomization.yaml",
+      "lineRange": [
+        1,
+        6
+      ]
+    },
+    {
+      "id": "step:deploy-pgpool:run-pooler",
+      "type": "step",
+      "name": "Run the Pooler",
+      "summary": "The Deployment runs one replica of the pgpool 4.2.2 image and mounts pgpool.conf and pool_hba.conf from the pgpool-config ConfigMap.",
+      "tags": [
+        "deployment"
+      ],
+      "complexity": "simple",
+      "filePath": "pgpool/deployment/base/treetracker-pgpool-deployment.yml",
+      "lineRange": [
+        1,
+        32
+      ]
+    },
+    {
+      "id": "step:deploy-pgpool:expose-pooler",
+      "type": "step",
+      "name": "Expose the Pooler",
+      "summary": "The Service treetracker-pgpool-service gives in-cluster clients port 9999.",
+      "tags": [
+        "service"
+      ],
+      "complexity": "simple",
+      "filePath": "pgpool/deployment/base/treetracker-pgpool-service.yml",
+      "lineRange": [
+        1,
+        17
+      ]
+    },
+    {
+      "id": "step:deploy-pgpool:configure-base-backend",
+      "type": "step",
+      "name": "Configure the Base Backend",
+      "summary": "The base configuration points pgpool at the sfo2 nextgen managed Postgres cluster. It turns on load balancing and a shared-memory query cache that keeps results for four hours. The development overlay uses this configuration unchanged.",
+      "tags": [
+        "configmap",
+        "cache"
+      ],
+      "complexity": "simple",
+      "filePath": "pgpool/deployment/base/pgpool_configmap.yaml",
+      "lineRange": [
+        9,
+        48
+      ]
+    },
+    {
+      "id": "step:deploy-pgpool:patch-production-config",
+      "type": "step",
+      "name": "Patch the Production Configuration",
+      "summary": "The production patch points pgpool at a read-only host of treetracker-cluster. It keeps cached results for 24 hours and marks active_tree_region and organization_children as safe to cache.",
+      "tags": [
+        "configmap",
+        "production"
+      ],
+      "complexity": "simple",
+      "filePath": "pgpool/deployment/overlays/production/pgpool_configmap.yaml",
+      "lineRange": [
+        1,
+        48
+      ]
+    },
+    {
+      "id": "step:deploy-pgpool:select-production-overlay",
+      "type": "step",
+      "name": "Select the Production Overlay",
+      "summary": "The production overlay builds the base and applies only the ConfigMap patch. It does not list the Deployment copy in its folder. Kustomize does not apply that copy.",
+      "tags": [
+        "kustomize",
+        "production"
+      ],
+      "complexity": "simple",
+      "filePath": "pgpool/deployment/overlays/production/kustomization.yaml",
+      "lineRange": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "step:deploy-pgpool:warm-tile-cache",
+      "type": "step",
+      "name": "Warm the Tile Cache",
+      "summary": "Every five minutes, the CronJob requests zoom levels 2 to 15 from the in-cluster treetracker-tile-server. It requests the global map and a few map and wallet filters. These requests fill the pgpool query cache.",
+      "tags": [
+        "cronjob",
+        "cache",
+        "tiles"
+      ],
+      "complexity": "simple",
+      "filePath": "pgpool/deployment/base/cronjob.yaml",
+      "lineRange": [
+        1,
+        75
       ]
     },
     {
       "id": "domain:ingress-identity",
       "type": "domain",
       "name": "Ingress & Identity",
-      "summary": "Exposes backend services through the Ambassador API gateway and authenticates users with the Keycloak identity provider. Ambassador is the single ingress fronting every service; Keycloak runs a custom-themed image with realm and client configuration.",
+      "summary": "This domain brings outside traffic into the DOKS clusters. It also signs users in. Ambassador is the API gateway of each DOKS cluster. Terraform creates the ingress hosts in DigitalOcean DNS. Keycloak is the identity server. The repo builds a Keycloak image with the treetracker custom theme. It deploys Keycloak with kustomize overlays.",
       "tags": [
         "ambassador",
-        "ingress",
+        "api-gateway",
+        "dns",
         "keycloak",
-        "authentication",
-        "kubernetes"
+        "identity"
       ],
       "complexity": "complex",
       "domainMeta": {
         "entities": [
+          "API gateway and domains",
           "Ambassador Mapping",
           "ingress host",
+          "Sign-in",
           "Keycloak realm",
-          "client",
+          "Keycloak client",
           "custom theme",
-          "SealedSecret"
+          "Container registry"
         ],
         "businessRules": [
-          "Ambassador is the single ingress fronting every backend service",
-          "Keycloak credentials injected from SealedSecrets and stored in the keycloak Postgres schema",
-          "Service routes declared as Ambassador Mapping custom resources"
+          "Ambassador is the API gateway of each DOKS cluster. It runs on the cloud-services-node-pool.",
+          "The development folder of the API gateway Terraform creates the ingress hosts of dev, test, and prod.",
+          "The script deploy.sh stops when the current kubectl context is not the expected cluster of the chosen environment.",
+          "Keycloak keeps its data in the keycloak schema of the shared database.",
+          "Each Keycloak overlay adds its own Sealed Secret keycloak-secret with the database and admin credentials.",
+          "The production overlay pins the Keycloak image and keeps at least five database connections open.",
+          "The registration page lists the identity providers of the Keycloak realm.",
+          "The Keycloak Deployment pulls a prebuilt image from a container registry. No file in this repo pushes that image."
         ],
         "crossDomainInteractions": [
-          "Routes traffic to services in the Application & Data Platform",
-          "Uses the keycloak schema from the Database Platform",
-          "Depends on clusters and secrets from Cloud & Cluster Provisioning"
+          "The API gateway and Keycloak run on the DOKS clusters (Cloud & Cluster Provisioning).",
+          "The sealed-secrets controller decrypts the Sealed Secrets of Keycloak (Cloud & Cluster Provisioning).",
+          "Keycloak stores its data in the shared database (Database Platform).",
+          "Ambassador Mappings publish Airflow and OpenProject on the ingress host (Application & Data Platform).",
+          "The ambassador Ansible role adds a ServiceMonitor for the metrics stack (Observability & Alerting).",
+          "The trace_ambassador Ansible role adds a TracingService to the API gateway (Observability & Alerting)."
         ]
       }
     },
@@ -553,92 +1136,411 @@
       "id": "flow:deploy-api-gateway",
       "type": "flow",
       "name": "Deploy API Gateway",
-      "summary": "Installs the Ambassador API gateway via an Ansible/Helm playbook, provisions its DNS and applies service Mappings.",
+      "summary": "An Ansible playbook installs the Ambassador Helm chart as the API gateway of a DOKS cluster. It also adds a ServiceMonitor for the metrics of the API gateway. The operator then sets up TLS with edgectl.",
       "tags": [
         "ambassador",
-        "ingress",
-        "ansible"
+        "ansible",
+        "helm"
       ],
       "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "ambassador-playbook.yml",
+        "entryPoint": "ansible-playbook ambassador-playbook.yml (api_gateway)",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:deploy-api-gateway:run-playbook",
+      "id": "step:deploy-api-gateway:run-gateway-playbook",
       "type": "step",
-      "name": "Run Ambassador playbook",
-      "summary": "Ansible playbook installs the Ambassador operator against the local cluster.",
+      "name": "Run the Gateway Playbook",
+      "summary": "The playbook runs the ambassador Ansible role on the local machine against the current kubectl context.",
       "tags": [
         "ansible",
-        "ambassador"
+        "playbook"
       ],
       "complexity": "simple",
       "filePath": "api_gateway/ambassador-playbook.yml",
       "lineRange": [
-        0,
-        0
+        2,
+        7
       ]
     },
     {
-      "id": "step:deploy-api-gateway:install-helm",
+      "id": "step:deploy-api-gateway:install-ambassador-chart",
       "type": "step",
-      "name": "Install via Helm",
-      "summary": "The ambassador role adds the Helm repo and installs the Ambassador API gateway chart.",
+      "name": "Install the Ambassador Chart",
+      "summary": "The Ansible role adds the datawire Helm repository and installs chart datawire/ambassador 6.7.8 as release ambassador in the ambassador namespace. The API gateway pods run on the cloud-services-node-pool.",
       "tags": [
         "helm",
         "ambassador"
       ],
+      "complexity": "moderate",
+      "filePath": "api_gateway/roles/ambassador/tasks/main.yml",
+      "lineRange": [
+        2,
+        33
+      ]
+    },
+    {
+      "id": "step:deploy-api-gateway:add-service-monitor",
+      "type": "step",
+      "name": "Add a ServiceMonitor",
+      "summary": "The Ansible role creates the ServiceMonitor ambassador-monitor for the ambassador-admin port. It carries the label release: prometheus-community. The release name of the metrics stack is prom, not prometheus-community.",
+      "tags": [
+        "metrics",
+        "servicemonitor"
+      ],
       "complexity": "simple",
       "filePath": "api_gateway/roles/ambassador/tasks/main.yml",
       "lineRange": [
-        0,
-        0
+        35,
+        55
       ]
     },
     {
-      "id": "step:deploy-api-gateway:provision-dns",
+      "id": "step:deploy-api-gateway:set-up-tls",
       "type": "step",
-      "name": "Provision gateway DNS",
-      "summary": "Terraform provisions the ambassador host domain and www CNAME record.",
+      "name": "Set Up TLS",
+      "summary": "The README tells the operator to log in with edgectl, add the ingress host, and get a TLS certificate for it.",
+      "tags": [
+        "tls",
+        "edgectl"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/README.md",
+      "lineRange": [
+        37,
+        40
+      ]
+    },
+    {
+      "id": "flow:manage-ingress-dns",
+      "type": "flow",
+      "name": "Manage Ingress Host DNS",
+      "summary": "Terraform creates the ingress hosts of the three DOKS clusters in DigitalOcean DNS. The dev DigitalOcean account owns the treetracker.org records. For this reason, the development folder manages all of the ingress hosts.",
+      "tags": [
+        "terraform",
+        "dns",
+        "ingress-host"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "terraform apply (api_gateway/terraform/environments/development)",
+        "entryType": "cli"
+      }
+    },
+    {
+      "id": "step:manage-ingress-dns:load-spaces-keys",
+      "type": "step",
+      "name": "Load Spaces Keys",
+      "summary": "The operator sources this script. It reads the Spaces key pair from the sfo2.digitaloceanspaces.com line of ~/.netrc. The remote state backend uses this key pair.",
+      "tags": [
+        "credentials",
+        "netrc"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/terraform/environments/development/setup_keys.sh",
+      "lineRange": [
+        6,
+        8
+      ]
+    },
+    {
+      "id": "step:manage-ingress-dns:keep-state",
+      "type": "step",
+      "name": "Keep State in Spaces",
+      "summary": "The remote state backend stores terraform-api-gateway.tfstate in the Spaces bucket greenstandtf.",
+      "tags": [
+        "remote-state",
+        "spaces"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/terraform/environments/development/backend.tf",
+      "lineRange": [
+        1,
+        17
+      ]
+    },
+    {
+      "id": "step:manage-ingress-dns:create-dev-ingress-host",
+      "type": "step",
+      "name": "Create the Dev Ingress Host",
+      "summary": "The file creates the host dev-k8s.treetracker.org at a fixed IP address. It also adds a www CNAME record for the host.",
       "tags": [
         "dns",
-        "terraform"
+        "dev"
       ],
       "complexity": "simple",
-      "filePath": "api_gateway/terraform/dns.tf",
+      "filePath": "api_gateway/terraform/environments/development/dns.tf",
       "lineRange": [
-        0,
-        0
+        10,
+        20
       ]
     },
     {
-      "id": "step:deploy-api-gateway:apply-mappings",
+      "id": "step:manage-ingress-dns:create-test-prod-ingress-hosts",
       "type": "step",
-      "name": "Apply service Mappings",
-      "summary": "Apply Ambassador Mapping resources that route HTTP prefixes to backend services.",
+      "name": "Create the Test and Prod Ingress Hosts",
+      "summary": "The same file creates test-k8s.treetracker.org and prod-k8s.treetracker.org. A comment explains that the dev account controls the DNS records.",
       "tags": [
-        "ambassador",
-        "routing"
+        "dns",
+        "test",
+        "prod"
       ],
       "complexity": "simple",
-      "filePath": "api_gateway/mappings/README.md",
+      "filePath": "api_gateway/terraform/environments/development/dns.tf",
       "lineRange": [
-        0,
-        0
+        23,
+        35
+      ]
+    },
+    {
+      "id": "flow:add-gateway-basic-auth",
+      "type": "flow",
+      "name": "Add Gateway Basic Auth",
+      "summary": "An operator hashes an admin password into a userData value. The operator keeps this value in an Ansible Vault file. A playbook then deploys an HTTP basic auth service and an Ambassador Filter on the API gateway.",
+      "tags": [
+        "ambassador",
+        "basic-auth",
+        "ansible"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "ansible-playbook ambassador-auth-playbook.yml (api_gateway)",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:add-gateway-basic-auth:hash-admin-password",
+      "type": "step",
+      "name": "Hash the Admin Password",
+      "summary": "The script hashes the given password with SHA-256 and bcrypt. It wraps the hash in a users.yaml entry for the admin user. It encodes the entry in base64 as the userData value.",
+      "tags": [
+        "python",
+        "hashing"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/produce_yaml_from_pw.py",
+      "lineRange": [
+        6,
+        14
+      ]
+    },
+    {
+      "id": "step:add-gateway-basic-auth:vault-user-data",
+      "type": "step",
+      "name": "Keep userData in a Vault File",
+      "summary": "The README tells the operator to keep userData in an Ansible Vault file, for example dev-values.enc, or in a Sealed Secret.",
+      "tags": [
+        "ansible-vault"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/README.md",
+      "lineRange": [
+        42,
+        46
+      ]
+    },
+    {
+      "id": "step:add-gateway-basic-auth:run-auth-playbook",
+      "type": "step",
+      "name": "Run the Auth Playbook",
+      "summary": "The playbook runs the ambassador-auth Ansible role on the local machine.",
+      "tags": [
+        "ansible",
+        "playbook"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/ambassador-auth-playbook.yml",
+      "lineRange": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": "step:add-gateway-basic-auth:apply-users-secret",
+      "type": "step",
+      "name": "Apply the Users Secret",
+      "summary": "The Ansible role renders basic-auth-secret.yml with userData and applies the Secret ambassador-auth-httpbasic in the ambassador namespace.",
+      "tags": [
+        "secret",
+        "ansible"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/roles/ambassador-auth/tasks/main.yml",
+      "lineRange": [
+        7,
+        11
+      ]
+    },
+    {
+      "id": "step:add-gateway-basic-auth:deploy-auth-service",
+      "type": "step",
+      "name": "Deploy the Auth Service and Filter",
+      "summary": "The manifest runs one replica of ambassador-auth-httpbasic 0.1.1 behind the Service ambassador-auth. The Filter basic-auth sends requests to that service. The FilterPolicy applies the Filter to the path /extauth/* on every host.",
+      "tags": [
+        "filter",
+        "basic-auth"
+      ],
+      "complexity": "simple",
+      "filePath": "api_gateway/roles/ambassador-auth/files/basic-auth-service.yml",
+      "lineRange": [
+        1,
+        80
+      ]
+    },
+    {
+      "id": "flow:build-keycloak-image",
+      "type": "flow",
+      "name": "Build Keycloak Image",
+      "summary": "A two-stage Dockerfile builds a Keycloak image with the treetracker custom theme for the login, registration, and account pages. No workflow builds or pushes the image.",
+      "tags": [
+        "keycloak",
+        "docker",
+        "theme"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "docker build (keycloak/lib/docker)",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:build-keycloak-image:choose-keycloak-version",
+      "type": "step",
+      "name": "Choose the Keycloak Version",
+      "summary": "The build argument KC_VERSION defaults to 23.0.3. A comment says that dev runs 23.0.3 and prod runs 22.0.4.",
+      "tags": [
+        "docker",
+        "version"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/docker/Dockerfile",
+      "lineRange": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": "step:build-keycloak-image:prepare-builder-stage",
+      "type": "step",
+      "name": "Prepare the Builder Stage",
+      "summary": "The builder stage turns on health and metrics and sets PostgreSQL as the database vendor. It copies the treetracker custom theme into /opt/keycloak/themes.",
+      "tags": [
+        "docker",
+        "theme"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/docker/Dockerfile",
+      "lineRange": [
+        9,
+        19
+      ]
+    },
+    {
+      "id": "step:build-keycloak-image:assemble-final-image",
+      "type": "step",
+      "name": "Assemble the Final Image",
+      "summary": "The final stage copies the prepared /opt/keycloak tree and starts Keycloak with kc.sh start-dev.",
+      "tags": [
+        "docker"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/docker/Dockerfile",
+      "lineRange": [
+        22,
+        25
+      ]
+    },
+    {
+      "id": "step:build-keycloak-image:set-up-login-theme",
+      "type": "step",
+      "name": "Set Up the Login Theme",
+      "summary": "The login theme extends the base keycloak theme, adds css/treetracker.css after the stock styles, and loads js/treetracker.js.",
+      "tags": [
+        "theme",
+        "login"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/docker/themes/treetracker/login/theme.properties",
+      "lineRange": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "step:build-keycloak-image:brand-login-pages",
+      "type": "step",
+      "name": "Brand the Login Pages",
+      "summary": "The stylesheet shows a tree photo as the background, the white treetracker logo, and the green brand colors. It adds bottom padding. The padding keeps the web map banner off the submit button.",
+      "tags": [
+        "theme",
+        "css"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/docker/themes/treetracker/login/resources/css/treetracker.css",
+      "lineRange": [
+        1,
+        41
+      ]
+    },
+    {
+      "id": "step:build-keycloak-image:add-web-map-banner",
+      "type": "step",
+      "name": "Add the Web Map Banner",
+      "summary": "The script adds a fixed banner with a link to the background tree on the web map.",
+      "tags": [
+        "theme",
+        "javascript"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/docker/themes/treetracker/login/resources/js/treetracker.js",
+      "lineRange": [
+        1,
+        18
+      ]
+    },
+    {
+      "id": "step:build-keycloak-image:offer-identity-providers",
+      "type": "step",
+      "name": "Offer Identity Providers at Registration",
+      "summary": "The registration page override adds the socialProviders section of the base login page. The page shows a button for each identity provider of the Keycloak realm.",
+      "tags": [
+        "theme",
+        "registration",
+        "identity-provider"
+      ],
+      "complexity": "moderate",
+      "filePath": "keycloak/lib/docker/themes/treetracker/login/register.ftl",
+      "lineRange": [
+        144,
+        166
+      ]
+    },
+    {
+      "id": "step:build-keycloak-image:brand-account-console",
+      "type": "step",
+      "name": "Brand the Account Console",
+      "summary": "The account theme extends keycloak.v2 and adds css/treetracker.css to the account console.",
+      "tags": [
+        "theme",
+        "account"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/docker/themes/treetracker/account/theme.properties",
+      "lineRange": [
+        1,
+        3
       ]
     },
     {
       "id": "flow:deploy-keycloak",
       "type": "flow",
       "name": "Deploy Keycloak Identity",
-      "summary": "Builds the custom-themed Keycloak image and deploys it to Kubernetes with a Kustomize overlay, sealed credentials and an Ambassador route.",
+      "summary": "An interactive script checks the kubectl context. Then it runs a playbook that applies the development, test, or production kustomize overlay of Keycloak. Keycloak uses the keycloak schema of the shared database. It serves under /keycloak/ on the API gateway.",
       "tags": [
         "keycloak",
-        "authentication",
         "kustomize",
-        "docker"
+        "ansible"
       ],
       "complexity": "complex",
       "domainMeta": {
@@ -647,425 +1549,1122 @@
       }
     },
     {
-      "id": "step:deploy-keycloak:build-image",
+      "id": "step:deploy-keycloak:choose-environment",
       "type": "step",
-      "name": "Build custom Keycloak image",
-      "summary": "Multi-stage Dockerfile bakes the treetracker theme onto the Keycloak 23.0 image with health and metrics enabled.",
+      "name": "Choose the Environment and Check the Context",
+      "summary": "The script asks for dev, test, or prod and reads the current kubectl context. It stops when the context is not the expected cluster for that choice.",
       "tags": [
-        "docker",
-        "keycloak"
+        "script",
+        "guard"
       ],
-      "complexity": "moderate",
-      "filePath": "keycloak/lib/docker/Dockerfile",
+      "complexity": "simple",
+      "filePath": "keycloak/deploy.sh",
       "lineRange": [
-        0,
-        0
+        4,
+        25
       ]
     },
     {
-      "id": "step:deploy-keycloak:apply-base",
+      "id": "step:deploy-keycloak:match-cluster-name",
       "type": "step",
-      "name": "Apply base deployment",
-      "summary": "Kubernetes Deployment wires the Keycloak server to Postgres and admin credentials from secrets.",
+      "name": "Match the Cluster Name",
+      "summary": "The guard prints true only for the contexts do-sfo2-dev-k8s-treetracker, do-sfo2-test-k8s-treetracker, and do-nyc1-prod-k8s-treetracker.",
       "tags": [
-        "kubernetes",
-        "deployment"
+        "javascript",
+        "guard"
       ],
       "complexity": "simple",
-      "filePath": "keycloak/lib/kubernetes/base/deployment.yaml",
+      "filePath": "keycloak/lib/js/checkK8sClusterNameByEnv.js",
       "lineRange": [
-        0,
-        0
+        6,
+        17
       ]
     },
     {
       "id": "step:deploy-keycloak:apply-overlay",
       "type": "step",
-      "name": "Apply production overlay",
-      "summary": "Kustomize production overlay layers the sealed-secret and environment patches onto the base.",
+      "name": "Apply the Overlay",
+      "summary": "The script deploy.sh runs this playbook with the variable deploy_env. The playbook maps dev, test, and prod to the development, test, and production overlays. It creates the keycloak namespace and applies the kustomize build of the overlay.",
       "tags": [
-        "kustomize",
-        "secrets"
+        "ansible",
+        "kustomize"
       ],
       "complexity": "simple",
-      "filePath": "keycloak/lib/kubernetes/overlays/production/kustomization.yaml",
+      "filePath": "keycloak/lib/playbook.yml",
       "lineRange": [
-        0,
-        0
+        3,
+        39
       ]
     },
     {
-      "id": "step:deploy-keycloak:route-mapping",
+      "id": "step:deploy-keycloak:run-keycloak",
       "type": "step",
-      "name": "Route /keycloak mapping",
-      "summary": "Ambassador Mapping routes the /keycloak/ prefix to the keycloak-service on port 8080.",
+      "name": "Run Keycloak on the Shared Database",
+      "summary": "The Deployment runs one replica of a prebuilt Keycloak 23 image. It connects as s_keycloak to the keycloak schema of the treetracker database on port 25060. It reads the database password, the database host, and the admin credentials from keycloak-secret. It serves under the relative path /keycloak behind an edge proxy.",
       "tags": [
-        "ambassador",
-        "routing"
+        "deployment",
+        "database"
+      ],
+      "complexity": "moderate",
+      "filePath": "keycloak/lib/kubernetes/base/deployment.yaml",
+      "lineRange": [
+        1,
+        56
+      ]
+    },
+    {
+      "id": "step:deploy-keycloak:publish-keycloak-path",
+      "type": "step",
+      "name": "Publish the /keycloak/ Path",
+      "summary": "The Ambassador Mapping sends /keycloak/ to keycloak-service on port 8080 and keeps the prefix.",
+      "tags": [
+        "ambassador-mapping"
       ],
       "complexity": "simple",
       "filePath": "keycloak/lib/kubernetes/base/mapping.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        14
       ]
     },
     {
-      "id": "step:deploy-keycloak:run-deploy",
+      "id": "step:deploy-keycloak:serve-test-page",
       "type": "step",
-      "name": "Run deploy script",
-      "summary": "Interactive deploy script validates the kubectl context and applies the selected environment overlay.",
+      "name": "Serve the Raw-Client Test Page",
+      "summary": "A node container writes a test page for the treetracker Keycloak realm. The page signs users in as the Keycloak client raw-client. The container serves the page on port 8080. The variable RAW_CLIENT_URL sets the ingress host of the page. The base sets dev-k8s.treetracker.org. The test and production overlays set their own ingress host.",
       "tags": [
-        "deployment",
-        "script"
+        "test-page",
+        "keycloak-client"
       ],
       "complexity": "simple",
-      "filePath": "keycloak/deploy.sh",
+      "filePath": "keycloak/lib/kubernetes/base/deployment-raw-client.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        288
+      ]
+    },
+    {
+      "id": "step:deploy-keycloak:add-sealed-secret",
+      "type": "step",
+      "name": "Add the Sealed Secret and Patches",
+      "summary": "The production overlay adds its Sealed Secret keycloak-secret and merges two patches: the raw-client URL and the Keycloak Deployment. The development and test overlays add their own Sealed Secrets.",
+      "tags": [
+        "kustomize",
+        "sealed-secrets"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/kubernetes/overlays/production/kustomization.yaml",
+      "lineRange": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "step:deploy-keycloak:pin-production-image",
+      "type": "step",
+      "name": "Pin the Production Image and Warm the Pool",
+      "summary": "The patch pins the image that is live in prod. It keeps at least five database connections open, with a maximum of twenty. The header explains that a warm pool takes DNS lookups off the login path.",
+      "tags": [
+        "production",
+        "connection-pool"
+      ],
+      "complexity": "simple",
+      "filePath": "keycloak/lib/kubernetes/overlays/production/deployment-keycloak.yaml",
+      "lineRange": [
+        1,
+        25
       ]
     },
     {
       "id": "domain:application-data-platform",
       "type": "domain",
       "name": "Application & Data Platform",
-      "summary": "Deploys the higher-level application workloads on the cluster: RabbitMQ messaging, Airflow workflow orchestration, the Solr/CKAN/OpenProject data platform and the S3-backed static web apps with CDN delivery.",
+      "summary": "This domain deploys the shared workloads and the hosting of the web front ends. In the DOKS clusters, it runs the message broker, Airflow, Solr, CKAN, and OpenProject. On AWS, it hosts the static websites, the wallet app, and the image CDN. It also creates the earnings payments upload buckets.",
       "tags": [
         "rabbitmq",
         "airflow",
         "solr",
         "ckan",
-        "static-sites",
-        "cdn"
+        "web-hosting",
+        "aws"
       ],
       "complexity": "complex",
       "domainMeta": {
         "entities": [
+          "Message broker",
           "RabbitmqCluster",
           "Airflow DAG",
           "Solr Helm release",
           "CKAN portal",
+          "OpenProject",
+          "Web hosting and CDN",
           "static website",
-          "CDN images api"
+          "Image CDN",
+          "Photo and upload storage",
+          "upload bucket"
         ],
         "businessRules": [
-          "Async service communication runs on a 3-replica RabbitMQ cluster",
-          "Airflow and CKAN connect to the managed PostgreSQL databases",
-          "Static sites are S3-backed and fronted by CloudFront"
+          "The message broker runs three replicas in test and prod. The dev overlay cuts it to one replica.",
+          "Airflow, the message broker, and CKAN run on the cloud-services-node-pool.",
+          "Airflow uses an external PostgreSQL database and turns off the bundled one.",
+          "Airflow syncs its DAGs from the treetracker-airflow-dags repo every 60 seconds.",
+          "CKAN has a LoadBalancer Service and no Ambassador Mapping.",
+          "The static websites use a Greenstand static-website Terraform module.",
+          "The wallet app bucket blocks all public access. Only its CloudFront distribution can read it.",
+          "The solr prod and solr test roots name the same state bucket and key.",
+          "Each earnings environment folder creates one payments upload bucket and one upload IAM user."
         ],
         "crossDomainInteractions": [
-          "Consumes databases from the Database Platform",
-          "Sits behind Ingress & Identity routing",
-          "Runs on clusters from Cloud & Cluster Provisioning"
+          "The cluster workloads run on the cloud-services-node-pool (Cloud & Cluster Provisioning).",
+          "Airflow and CKAN connect to databases on managed Postgres clusters (Database Platform).",
+          "Airflow and OpenProject serve through Ambassador Mappings on the API gateway (Ingress & Identity).",
+          "The RabbitMQ PodMonitor feeds the metrics stack (Observability & Alerting)."
         ]
       }
     },
     {
       "id": "flow:deploy-messaging",
       "type": "flow",
-      "name": "Deploy Messaging (RabbitMQ)",
-      "summary": "Deploys a 3-replica RabbitmqCluster via the RabbitMQ Operator using Kustomize overlays per environment.",
+      "name": "Deploy Message Broker (RabbitMQ)",
+      "summary": "The message broker is a RabbitMQ cluster that the RabbitMQ Cluster Operator runs from a RabbitmqCluster resource. A deploy script per environment applies the dev, test, or prod kustomize overlay to the rabbitmq-cluster namespace.",
       "tags": [
         "rabbitmq",
-        "messaging",
-        "kustomize"
+        "kustomize",
+        "message-broker"
       ],
       "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "rabbitmq/deployment/deploy-test.sh",
+        "entryPoint": "rabbitmq/deployment/deploy-<env>.sh",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:deploy-messaging:install-operator",
+      "id": "step:deploy-messaging:install-cluster-operator",
       "type": "step",
-      "name": "Install RabbitMQ operator",
-      "summary": "Install the RabbitMQ Operator into Kubernetes via the Helm chart and Ansible.",
+      "name": "Install the RabbitMQ Cluster Operator",
+      "summary": "The README tells the operator to save the kubeconfig of the cluster. Next, the operator applies the latest release manifest of the RabbitMQ Cluster Operator. Then the operator runs the deploy script of the environment.",
       "tags": [
         "rabbitmq",
-        "helm"
+        "install"
       ],
       "complexity": "simple",
       "filePath": "rabbitmq/README.md",
       "lineRange": [
-        0,
-        0
+        9,
+        15
       ]
     },
     {
-      "id": "step:deploy-messaging:define-cluster",
+      "id": "step:deploy-messaging:define-broker",
       "type": "step",
-      "name": "Define RabbitmqCluster",
-      "summary": "RabbitmqCluster custom resource defines a 3-replica broker with fixed CPU/memory limits.",
+      "name": "Define the RabbitMQ Cluster",
+      "summary": "The resource rabbitmqcluster-main asks for three replicas with 1 CPU and 2 Gi of memory each, on the cloud-services-node-pool.",
       "tags": [
         "rabbitmq",
-        "crd"
+        "custom-resource"
       ],
       "complexity": "simple",
       "filePath": "rabbitmq/deployment/base/definition.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        22
       ]
     },
     {
-      "id": "step:deploy-messaging:apply-overlay",
+      "id": "step:deploy-messaging:add-pod-monitor",
       "type": "step",
-      "name": "Apply environment overlay",
-      "summary": "Kustomize overlay references the shared base for the target environment.",
+      "name": "Add a PodMonitor",
+      "summary": "The PodMonitor scrapes the prometheus port of the RabbitMQ pods every 15 seconds. It carries the label release: prometheus-community.",
+      "tags": [
+        "metrics",
+        "podmonitor"
+      ],
+      "complexity": "simple",
+      "filePath": "rabbitmq/deployment/base/rabbitmq-pod-monitor.yaml",
+      "lineRange": [
+        1,
+        15
+      ]
+    },
+    {
+      "id": "step:deploy-messaging:bundle-base",
+      "type": "step",
+      "name": "Bundle the Base",
+      "summary": "The base lists the RabbitmqCluster and the PodMonitor. It leaves out namespace.yaml. The rabbitmq-cluster namespace must exist before a deploy.",
       "tags": [
         "kustomize"
       ],
       "complexity": "simple",
-      "filePath": "rabbitmq/deployment/overlays/prod/kustomization.yaml",
+      "filePath": "rabbitmq/deployment/base/kustomization.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        3
       ]
     },
     {
-      "id": "step:deploy-messaging:deploy",
+      "id": "step:deploy-messaging:scale-dev-down",
       "type": "step",
-      "name": "Deploy to cluster",
-      "summary": "Deploy script switches kubectl context and applies the RabbitMQ kustomization.",
+      "name": "Cut Dev to One Replica",
+      "summary": "The dev overlay patches rabbitmqcluster-main to one replica. The test and prod overlays use the base unchanged.",
       "tags": [
-        "deployment",
-        "script"
+        "kustomize",
+        "dev"
       ],
       "complexity": "simple",
-      "filePath": "rabbitmq/deployment/deploy-test.sh",
+      "filePath": "rabbitmq/deployment/overlays/dev/definition.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        6
+      ]
+    },
+    {
+      "id": "step:deploy-messaging:deploy-per-environment",
+      "type": "step",
+      "name": "Deploy per Environment",
+      "summary": "The prod script switches to the context do-nyc1-treetracker-cluster-production. Then it applies the kustomize build of overlays/prod in the rabbitmq-cluster namespace. The scripts deploy-dev.sh and deploy-test.sh do the same for the sfo2 dev and test contexts.",
+      "tags": [
+        "script",
+        "deploy"
+      ],
+      "complexity": "simple",
+      "filePath": "rabbitmq/deployment/deploy-prod.sh",
+      "lineRange": [
+        1,
+        2
       ]
     },
     {
       "id": "flow:deploy-workflow",
       "type": "flow",
       "name": "Deploy Workflow Orchestration (Airflow)",
-      "summary": "Installs Airflow on the DOKS cluster via an Ansible-driven Helm chart with per-environment Postgres connection settings.",
+      "summary": "An Ansible role installs the Airflow Helm chart with an external PostgreSQL database. Sealed Secrets hold the passwords of Airflow. A git sync pulls the DAGs. An Ambassador Mapping publishes the web UI. The environments are development, test, and production.",
       "tags": [
         "airflow",
         "ansible",
         "helm"
       ],
-      "complexity": "moderate",
+      "complexity": "complex",
       "domainMeta": {
-        "entryPoint": "airflow/airflow-playbook.yml",
+        "entryPoint": "ansible-playbook airflow-playbook.yml -i environments/<env> (airflow)",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:deploy-workflow:run-playbook",
+      "id": "step:deploy-workflow:set-environment-variables",
       "type": "step",
-      "name": "Run Airflow playbook",
-      "summary": "Ansible playbook installs Airflow by applying the airflow role against localhost.",
+      "name": "Set the Group Variables",
+      "summary": "The production group variables point Airflow at the treetracker database on treetracker-cluster as s_airflow. They set the base URL prod-k8s.treetracker.org/airflow and the DAG branch production. They also set the sealed values of the passwords.",
       "tags": [
         "ansible",
-        "airflow"
+        "variables"
+      ],
+      "complexity": "simple",
+      "filePath": "airflow/environments/production/group_vars/local",
+      "lineRange": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "step:deploy-workflow:run-airflow-playbook",
+      "type": "step",
+      "name": "Run the Airflow Playbook",
+      "summary": "The playbook runs the airflow Ansible role on localhost-py3. The -i option selects the inventory and the group variables of one environment.",
+      "tags": [
+        "ansible",
+        "playbook"
       ],
       "complexity": "simple",
       "filePath": "airflow/airflow-playbook.yml",
       "lineRange": [
-        0,
-        0
+        2,
+        7
       ]
     },
     {
-      "id": "step:deploy-workflow:configure-vars",
+      "id": "step:deploy-workflow:create-sealed-secrets",
       "type": "step",
-      "name": "Configure group_vars",
-      "summary": "Set Postgres connection, base URL and deployment branch in the environment group_vars.",
+      "name": "Create the Sealed Secrets",
+      "summary": "The Ansible role creates four Sealed Secrets in the airflow namespace from the sealed values. They hold the database password and the passwords of the admin, user, and viewer accounts.",
       "tags": [
-        "config",
-        "airflow"
+        "sealed-secrets"
       ],
       "complexity": "simple",
-      "filePath": "airflow/environments/development/group_vars/local",
+      "filePath": "airflow/roles/airflow/tasks/main.yml",
       "lineRange": [
-        0,
-        0
+        7,
+        78
       ]
     },
     {
-      "id": "step:deploy-workflow:set-inventory",
+      "id": "step:deploy-workflow:install-airflow-chart",
       "type": "step",
-      "name": "Set inventory",
-      "summary": "Ansible inventory targets the local host for the environment deployment.",
+      "name": "Install the Airflow Chart",
+      "summary": "The Ansible role installs chart airflow-stable/airflow 8.5.2 in the airflow namespace. It turns off the bundled PostgreSQL and connects to the external database with the sealed password.",
       "tags": [
-        "ansible",
-        "inventory"
+        "helm",
+        "database"
+      ],
+      "complexity": "moderate",
+      "filePath": "airflow/roles/airflow/tasks/main.yml",
+      "lineRange": [
+        91,
+        119
+      ]
+    },
+    {
+      "id": "step:deploy-workflow:create-ui-users",
+      "type": "step",
+      "name": "Create the Web UI Users",
+      "summary": "The chart creates the admin, user, and viewer accounts with the Airflow roles Admin, User, and Viewer. The chart reads their passwords from the Sealed Secrets.",
+      "tags": [
+        "users"
       ],
       "complexity": "simple",
-      "filePath": "airflow/environments/production/inventory",
+      "filePath": "airflow/roles/airflow/tasks/main.yml",
       "lineRange": [
-        0,
-        0
+        132,
+        163
       ]
     },
     {
-      "id": "flow:deploy-data-platform",
+      "id": "step:deploy-workflow:sync-dags",
+      "type": "step",
+      "name": "Sync the DAGs from Git",
+      "summary": "Git sync pulls the DAGs from the treetracker-airflow-dags repo on the branch of the environment every 60 seconds.",
+      "tags": [
+        "dags",
+        "git-sync"
+      ],
+      "complexity": "simple",
+      "filePath": "airflow/roles/airflow/tasks/main.yml",
+      "lineRange": [
+        173,
+        180
+      ]
+    },
+    {
+      "id": "step:deploy-workflow:pin-redis-image",
+      "type": "step",
+      "name": "Pin the Redis Image",
+      "summary": "The Ansible role takes Redis 5.0.14 from bitnamilegacy, the read-only Bitnami archive on Docker Hub. Bitnami removed its free public images in 2025. The old public image is no longer available.",
+      "tags": [
+        "redis",
+        "image"
+      ],
+      "complexity": "simple",
+      "filePath": "airflow/roles/airflow/tasks/main.yml",
+      "lineRange": [
+        181,
+        193
+      ]
+    },
+    {
+      "id": "step:deploy-workflow:publish-airflow-ui",
+      "type": "step",
+      "name": "Publish the Web UI",
+      "summary": "The Ansible role applies this Ambassador Mapping last. It sends /airflow/ to airflow-web on port 8080 and keeps the prefix.",
+      "tags": [
+        "ambassador-mapping"
+      ],
+      "complexity": "simple",
+      "filePath": "airflow/roles/airflow/files/panel-mapping.yaml",
+      "lineRange": [
+        2,
+        10
+      ]
+    },
+    {
+      "id": "flow:deploy-solr",
       "type": "flow",
-      "name": "Deploy Data Platform (Solr/CKAN/OpenProject)",
-      "summary": "Deploys the Solr search engine, CKAN open-data portal and OpenProject onto the cluster with external Postgres wiring.",
+      "name": "Deploy Solr Search",
+      "summary": "A shared Terraform module installs the Solr Operator and a Solr Helm release on one DOKS cluster. The dev, test, and prod roots call it for their own cluster.",
       "tags": [
         "solr",
-        "ckan",
-        "openproject",
-        "search"
+        "terraform",
+        "helm"
       ],
-      "complexity": "complex",
+      "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "terraform apply / kubectl apply",
+        "entryPoint": "terraform apply (solr/<env>)",
+        "entryType": "cli"
+      }
+    },
+    {
+      "id": "step:deploy-solr:pick-target-cluster",
+      "type": "step",
+      "name": "Pick the Target Cluster",
+      "summary": "The dev root calls ../solr_chart with cluster_name dev-k8s-treetracker. The test and prod roots pass test-k8s-treetracker and prod-k8s-treetracker.",
+      "tags": [
+        "module",
+        "dev"
+      ],
+      "complexity": "simple",
+      "filePath": "solr/dev/main.tf",
+      "lineRange": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "step:deploy-solr:keep-state",
+      "type": "step",
+      "name": "Keep State per Root",
+      "summary": "The prod root names the treetracker-test-terraform bucket and the key terraform-solr.tfstate. The test root names the same bucket and key. Prod and test share one state file.",
+      "tags": [
+        "remote-state",
+        "spaces"
+      ],
+      "complexity": "simple",
+      "filePath": "solr/prod/backend.tf",
+      "lineRange": [
+        2,
+        17
+      ]
+    },
+    {
+      "id": "step:deploy-solr:configure-helm",
+      "type": "step",
+      "name": "Configure Helm for the Cluster",
+      "summary": "The module looks up the DOKS cluster by name. It configures the helm provider from the endpoint, token, and CA certificate of the cluster.",
+      "tags": [
+        "provider",
+        "helm"
+      ],
+      "complexity": "simple",
+      "filePath": "solr/solr_chart/main.tf",
+      "lineRange": [
+        1,
+        13
+      ]
+    },
+    {
+      "id": "step:deploy-solr:install-solr-operator",
+      "type": "step",
+      "name": "Install the Solr Operator",
+      "summary": "The module installs chart solr-operator 0.7.0 in the solr namespace with the base values and an optional values string.",
+      "tags": [
+        "helm",
+        "operator"
+      ],
+      "complexity": "simple",
+      "filePath": "solr/solr_chart/main.tf",
+      "lineRange": [
+        15,
+        32
+      ]
+    },
+    {
+      "id": "step:deploy-solr:install-zookeeper-crds",
+      "type": "step",
+      "name": "Install the ZooKeeper CRDs",
+      "summary": "The base values let the bundled ZooKeeper Operator create its CRDs.",
+      "tags": [
+        "zookeeper",
+        "values"
+      ],
+      "complexity": "simple",
+      "filePath": "solr/solr_chart/solr-operator-values.yaml",
+      "lineRange": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "step:deploy-solr:install-solr-release",
+      "type": "step",
+      "name": "Install the Solr Release",
+      "summary": "The module installs chart solr 0.7.0 in the solr namespace. Its base values file is empty. The chart defaults apply unless a root passes values.",
+      "tags": [
+        "helm",
+        "solr"
+      ],
+      "complexity": "simple",
+      "filePath": "solr/solr_chart/main.tf",
+      "lineRange": [
+        35,
+        49
+      ]
+    },
+    {
+      "id": "flow:deploy-ckan",
+      "type": "flow",
+      "name": "Deploy CKAN Portal",
+      "summary": "An Ansible role installs the CKAN open data portal from a Helm chart. CKAN connects to the ckan and ckan_datastore databases on a managed Postgres cluster.",
+      "tags": [
+        "ckan",
+        "ansible",
+        "helm"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "ansible-playbook ckan-playbook.yml (ckan)",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:deploy-data-platform:deploy-solr",
+      "id": "step:deploy-ckan:run-ckan-playbook",
       "type": "step",
-      "name": "Deploy Solr",
-      "summary": "Helm release deploys the Apache Solr chart into the solr namespace via Terraform.",
+      "name": "Run the CKAN Playbook",
+      "summary": "The playbook runs the ckan Ansible role on localhost-py3.",
       "tags": [
-        "solr",
-        "helm"
+        "ansible",
+        "playbook"
       ],
-      "complexity": "moderate",
-      "filePath": "solr/solr_chart/main.tf",
+      "complexity": "simple",
+      "filePath": "ckan/ckan-playbook.yml",
       "lineRange": [
-        0,
-        0
+        2,
+        7
       ]
     },
     {
-      "id": "step:deploy-data-platform:wire-ckan-db",
+      "id": "step:deploy-ckan:name-database-service",
       "type": "step",
-      "name": "Wire CKAN database",
-      "summary": "Endpoints manifest maps the ckan-postgres service to the external managed PostgreSQL instance.",
+      "name": "Name the Database Service",
+      "summary": "The Ansible role applies the Service ckan-postgres without a selector. CKAN pods use port 5432 of this Service. The Service forwards the traffic to port 25060.",
       "tags": [
-        "ckan",
+        "service",
+        "database"
+      ],
+      "complexity": "simple",
+      "filePath": "ckan/roles/ckan/files/ckan-database-service.yaml",
+      "lineRange": [
+        1,
+        9
+      ]
+    },
+    {
+      "id": "step:deploy-ckan:point-endpoints",
+      "type": "step",
+      "name": "Point the Endpoints at the Database",
+      "summary": "The Endpoints object ckan-postgres sends that traffic to a fixed external address on port 25060.",
+      "tags": [
+        "endpoints",
         "database"
       ],
       "complexity": "simple",
       "filePath": "ckan/roles/ckan/files/ckan-database-endpoint.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        9
       ]
     },
     {
-      "id": "step:deploy-data-platform:deploy-openproject",
+      "id": "step:deploy-ckan:install-ckan-chart",
       "type": "step",
+      "name": "Install the CKAN Chart",
+      "summary": "The Ansible role installs chart keitaro-charts/ckan 1.0.2 in the ckan namespace with templated values.",
+      "tags": [
+        "helm"
+      ],
+      "complexity": "simple",
+      "filePath": "ckan/roles/ckan/tasks/main.yaml",
+      "lineRange": [
+        20,
+        28
+      ]
+    },
+    {
+      "id": "step:deploy-ckan:wire-ckan-databases",
+      "type": "step",
+      "name": "Wire CKAN to Its Databases",
+      "summary": "The values set the site URL. They connect CKAN to the ckan database and the CKAN datastore to the ckan_datastore database. The upload limit is 1024 MB.",
+      "tags": [
+        "values",
+        "database"
+      ],
+      "complexity": "simple",
+      "filePath": "ckan/roles/ckan/files/values.yaml",
+      "lineRange": [
+        14,
+        39
+      ]
+    },
+    {
+      "id": "step:deploy-ckan:expose-ckan",
+      "type": "step",
+      "name": "Expose CKAN",
+      "summary": "The CKAN Service is a LoadBalancer on port 5000. CKAN does not go through the API gateway.",
+      "tags": [
+        "service",
+        "load-balancer"
+      ],
+      "complexity": "simple",
+      "filePath": "ckan/roles/ckan/files/values.yaml",
+      "lineRange": [
+        68,
+        70
+      ]
+    },
+    {
+      "id": "flow:deploy-openproject",
+      "type": "flow",
       "name": "Deploy OpenProject",
-      "summary": "Apply the namespace, deployment, service and ingress manifests that run OpenProject.",
+      "summary": "A plain multi-document manifest runs OpenProject in its own namespace. An Ambassador Mapping publishes OpenProject under /openproject/. The README tells the operator to edit the host setting and to install the database secret by hand.",
       "tags": [
         "openproject",
         "kubernetes"
       ],
       "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "kubectl apply -f deployment.yaml (openproject)",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:deploy-openproject:edit-host-setting",
+      "type": "step",
+      "name": "Edit the Host Setting",
+      "summary": "The README says that the setup uses no kustomize. The operator edits the host setting, installs the database secret, and applies deployment.yaml.",
+      "tags": [
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "openproject/README.md",
+      "lineRange": [
+        1,
+        8
+      ]
+    },
+    {
+      "id": "step:deploy-openproject:create-namespace",
+      "type": "step",
+      "name": "Create the Namespace",
+      "summary": "The manifest creates the openproject namespace.",
+      "tags": [
+        "namespace"
+      ],
+      "complexity": "simple",
       "filePath": "openproject/deployment.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        6
+      ]
+    },
+    {
+      "id": "step:deploy-openproject:run-openproject",
+      "type": "step",
+      "name": "Run OpenProject",
+      "summary": "The Deployment runs one replica of the openproject/community 13 image with the host name prod-k8s.treetracker.org and the relative URL /openproject. It reads the database URL from the Secret openproject-db-secret.",
+      "tags": [
+        "deployment"
+      ],
+      "complexity": "simple",
+      "filePath": "openproject/deployment.yaml",
+      "lineRange": [
+        9,
+        47
+      ]
+    },
+    {
+      "id": "step:deploy-openproject:seal-database-url",
+      "type": "step",
+      "name": "Seal the Database URL",
+      "summary": "The Sealed Secret openproject-db-secret carries the encrypted database-url key for the openproject namespace.",
+      "tags": [
+        "sealed-secrets",
+        "database"
+      ],
+      "complexity": "simple",
+      "filePath": "openproject/openproject-db-sealed-secret.yaml",
+      "lineRange": [
+        1,
+        12
+      ]
+    },
+    {
+      "id": "step:deploy-openproject:expose-openproject",
+      "type": "step",
+      "name": "Expose OpenProject",
+      "summary": "A LoadBalancer Service sends port 80 to port 8080 of the OpenProject pod.",
+      "tags": [
+        "service",
+        "load-balancer"
+      ],
+      "complexity": "simple",
+      "filePath": "openproject/deployment.yaml",
+      "lineRange": [
+        58,
+        71
+      ]
+    },
+    {
+      "id": "step:deploy-openproject:publish-openproject-path",
+      "type": "step",
+      "name": "Publish the /openproject/ Path",
+      "summary": "The Ambassador Mapping sends /openproject/ to the openproject Service and keeps the prefix.",
+      "tags": [
+        "ambassador-mapping"
+      ],
+      "complexity": "simple",
+      "filePath": "openproject/deployment.yaml",
+      "lineRange": [
+        74,
+        85
       ]
     },
     {
       "id": "flow:deploy-web-apps",
       "type": "flow",
       "name": "Deploy Static Web Apps & CDN",
-      "summary": "Provisions S3-backed static front-end sites (web map, wallet, admin panels) across environments and the CDN images API via Terraform.",
+      "summary": "Terraform hosts the web map, web wallet, admin panel, and herbarium sites on AWS. Each site is a static website that a Greenstand static-website Terraform module creates. A separate stack defines the image CDN.",
       "tags": [
-        "static-sites",
-        "s3",
-        "cdn",
-        "terraform"
+        "terraform",
+        "aws",
+        "static-website",
+        "cdn"
       ],
       "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "terraform apply (web-apps)",
+        "entryPoint": "terraform apply (web-apps/terraform, web-apps/terraform-admin, other-sites/terraform, cdn-images-api)",
         "entryType": "cli"
       }
     },
     {
-      "id": "step:deploy-web-apps:provision-web-map",
+      "id": "step:deploy-web-apps:keep-state",
       "type": "step",
-      "name": "Provision web map site",
-      "summary": "Deploy the production web map static site with S3 redirect routing rules.",
+      "name": "Keep State in the AWS Bucket",
+      "summary": "The web-apps/terraform folder keeps one state file, terraform-web-apps.tfstate, in the AWS bucket treetracker-infrastructure. The web-apps/terraform-admin folder keeps terraform-web-apps-admin.tfstate in the same bucket.",
       "tags": [
-        "static-site",
+        "remote-state",
         "s3"
+      ],
+      "complexity": "simple",
+      "filePath": "web-apps/terraform/backend.tf",
+      "lineRange": [
+        1,
+        7
+      ]
+    },
+    {
+      "id": "step:deploy-web-apps:host-prod-web-map",
+      "type": "step",
+      "name": "Host the Prod Web Map",
+      "summary": "The module call hosts webmap.treetracker.org with index.html as the error document. Its routing rules send legacy finorx- and tree/ links to map.treetracker.org with a tree_name query.",
+      "tags": [
+        "static-website",
+        "web-map",
+        "redirect"
       ],
       "complexity": "simple",
       "filePath": "web-apps/terraform/prod-web-map.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        26
       ]
     },
     {
-      "id": "step:deploy-web-apps:provision-wallet-admin",
+      "id": "step:deploy-web-apps:host-dev-web-wallet",
       "type": "step",
-      "name": "Provision wallet & admin sites",
-      "summary": "Provision the wallet and admin panel static sites via the shared Greenstand static website module.",
+      "name": "Host the Dev Web Wallet",
+      "summary": "The module call hosts dev.wallet.treetracker.org, the only wallet site of this folder.",
       "tags": [
-        "static-site",
-        "terraform"
+        "static-website",
+        "wallet"
+      ],
+      "complexity": "simple",
+      "filePath": "web-apps/terraform/dev-web-wallet.tf",
+      "lineRange": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "step:deploy-web-apps:host-admin-panels",
+      "type": "step",
+      "name": "Host the Admin Panel Sites",
+      "summary": "The module call hosts admin.treetracker.org. Sibling files host the dev, test, and staging admin panel sites.",
+      "tags": [
+        "static-website",
+        "admin-panel"
       ],
       "complexity": "simple",
       "filePath": "web-apps/terraform-admin/prod-admin-panel.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        5
       ]
     },
     {
-      "id": "step:deploy-web-apps:provision-cdn",
+      "id": "step:deploy-web-apps:host-herbarium",
       "type": "step",
-      "name": "Provision CDN images API",
-      "summary": "Provision the cdn-images-api CloudFront delivery configuration.",
+      "name": "Host the Herbarium Site",
+      "summary": "The module call, on its with_cert branch, hosts herbarium.greenstand.org. The state of this stack lives in the Spaces bucket greenstandtf.",
       "tags": [
-        "cdn",
-        "cloudfront"
+        "static-website",
+        "herbarium"
       ],
       "complexity": "simple",
+      "filePath": "other-sites/terraform/herbarium.tf",
+      "lineRange": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "step:deploy-web-apps:define-cdn-images-api",
+      "type": "step",
+      "name": "Define the Image CDN",
+      "summary": "The image CDN is a CloudFront distribution. It caches the image optimizer behind dev-k8s.treetracker.org, with a cache behavior for /images/*. The cache behaviors target the origin optimizer. That origin sits in a block named optimizer and has no origin_id. The folder has no backend file.",
+      "tags": [
+        "cloudfront",
+        "cdn",
+        "images"
+      ],
+      "complexity": "moderate",
       "filePath": "cdn-images-api/main.tf",
       "lineRange": [
-        0,
-        0
+        1,
+        55
+      ]
+    },
+    {
+      "id": "flow:deploy-wallet-app-hosting",
+      "type": "flow",
+      "name": "Host the Wallet App with CloudFormation",
+      "summary": "A CloudFormation template hosts the static export of the wallet web app on a private S3 bucket behind CloudFront. The folders wallet-app-prod and wallet-app-test hold the same template.",
+      "tags": [
+        "cloudformation",
+        "aws",
+        "cloudfront",
+        "wallet"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "CloudFormation change set (web-apps/cloudformation/wallet-app/wallet-app-prod, wallet-app-test)",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:deploy-wallet-app-hosting:update-with-change-set",
+      "type": "step",
+      "name": "Update with a Change Set",
+      "summary": "The header tells the operator to update the stack with a change set. Before execution, the operator checks that the distribution shows Replacement=False.",
+      "tags": [
+        "cloudformation",
+        "change-set"
+      ],
+      "complexity": "simple",
+      "filePath": "web-apps/cloudformation/wallet-app/wallet-app-prod/infrastructure.yaml",
+      "lineRange": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "step:deploy-wallet-app-hosting:set-parameters",
+      "type": "step",
+      "name": "Set the Parameters",
+      "summary": "The template takes an optional bucket name, the origin ID, and the alternate host name. It also takes the ACM certificate ARN in us-east-1 and the price class.",
+      "tags": [
+        "parameters"
+      ],
+      "complexity": "simple",
+      "filePath": "web-apps/cloudformation/wallet-app/wallet-app-prod/infrastructure.yaml",
+      "lineRange": [
+        5,
+        31
+      ]
+    },
+    {
+      "id": "step:deploy-wallet-app-hosting:create-private-bucket",
+      "type": "step",
+      "name": "Create the Private Bucket",
+      "summary": "The template creates the site bucket with all public access blocked. It also creates an origin access control that signs CloudFront requests with SigV4.",
+      "tags": [
+        "s3",
+        "origin-access-control"
+      ],
+      "complexity": "simple",
+      "filePath": "web-apps/cloudformation/wallet-app/wallet-app-prod/infrastructure.yaml",
+      "lineRange": [
+        40,
+        61
+      ]
+    },
+    {
+      "id": "step:deploy-wallet-app-hosting:rewrite-paths",
+      "type": "step",
+      "name": "Rewrite Extension-less Paths",
+      "summary": "A CloudFront function on viewer requests maps / to /index.html and adds .html to paths without a file extension. The rewrite matches the flat files of the Next.js export.",
+      "tags": [
+        "cloudfront-function",
+        "routing"
+      ],
+      "complexity": "moderate",
+      "filePath": "web-apps/cloudformation/wallet-app/wallet-app-prod/infrastructure.yaml",
+      "lineRange": [
+        63,
+        100
+      ]
+    },
+    {
+      "id": "step:deploy-wallet-app-hosting:create-distribution",
+      "type": "step",
+      "name": "Create the Distribution",
+      "summary": "The distribution serves the alternate host name with the ACM certificate and TLS 1.2. It redirects HTTP to HTTPS and attaches the path function. It shows /404.html for the 403 and 404 answers of the bucket.",
+      "tags": [
+        "cloudfront",
+        "tls"
+      ],
+      "complexity": "moderate",
+      "filePath": "web-apps/cloudformation/wallet-app/wallet-app-prod/infrastructure.yaml",
+      "lineRange": [
+        102,
+        151
+      ]
+    },
+    {
+      "id": "step:deploy-wallet-app-hosting:allow-cloudfront-read",
+      "type": "step",
+      "name": "Allow CloudFront to Read the Bucket",
+      "summary": "The bucket policy lets only this CloudFront distribution read the objects.",
+      "tags": [
+        "bucket-policy"
+      ],
+      "complexity": "simple",
+      "filePath": "web-apps/cloudformation/wallet-app/wallet-app-prod/infrastructure.yaml",
+      "lineRange": [
+        153,
+        168
+      ]
+    },
+    {
+      "id": "flow:provision-earnings-upload-bucket",
+      "type": "flow",
+      "name": "Provision Earnings Upload Bucket",
+      "summary": "Terraform creates an S3 bucket and an IAM user for the batch upload of earnings payments, once per environment folder: dev, test, and prod. The dev and test folders link main.tf and provider.tf to the prod folder.",
+      "tags": [
+        "terraform",
+        "aws",
+        "upload-bucket",
+        "earnings"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "terraform apply -var-file=<env>.env.tfvars (terraform/earnings/<env>)",
+        "entryType": "cli"
+      }
+    },
+    {
+      "id": "step:provision-earnings-upload-bucket:keep-state",
+      "type": "step",
+      "name": "Keep State in the AWS Bucket",
+      "summary": "The prod folder stores terraform-earnings-prod.tfstate in the AWS bucket treetracker-infrastructure. The dev and test folders use their own keys in the same bucket.",
+      "tags": [
+        "remote-state",
+        "s3"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/earnings/prod/backend.tf",
+      "lineRange": [
+        1,
+        7
+      ]
+    },
+    {
+      "id": "step:provision-earnings-upload-bucket:set-environment-values",
+      "type": "step",
+      "name": "Set the Environment Values",
+      "summary": "The dev values set the region us-east-1, the bucket payments-batch-upload-for-dev, and the user Payments-Upload-User-Dev. The prod values are in prod.env-tfvars.",
+      "tags": [
+        "variables"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/earnings/dev/dev.env.tfvars",
+      "lineRange": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "step:provision-earnings-upload-bucket:create-upload-bucket",
+      "type": "step",
+      "name": "Create the Upload Bucket",
+      "summary": "The stack creates the bucket with the name and the region from the variables.",
+      "tags": [
+        "s3",
+        "upload-bucket"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/earnings/prod/main.tf",
+      "lineRange": [
+        21,
+        24
+      ]
+    },
+    {
+      "id": "step:provision-earnings-upload-bucket:create-upload-user",
+      "type": "step",
+      "name": "Create the Upload User",
+      "summary": "The stack creates the upload IAM user and its access key. The access key is for the batch upload of earnings payments.",
+      "tags": [
+        "iam"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/earnings/prod/main.tf",
+      "lineRange": [
+        26,
+        41
+      ]
+    },
+    {
+      "id": "step:provision-earnings-upload-bucket:allow-uploads",
+      "type": "step",
+      "name": "Allow Uploads",
+      "summary": "The inline policy allows GetObject and PutObject on the bucket payments-batch-upload, not on the bucket name of the variables.",
+      "tags": [
+        "iam",
+        "policy"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/earnings/prod/main.tf",
+      "lineRange": [
+        43,
+        63
       ]
     },
     {
       "id": "domain:observability",
       "type": "domain",
       "name": "Observability & Alerting",
-      "summary": "Observes the platform with a Prometheus/Grafana metrics stack, Loki log aggregation and Jaeger distributed tracing, all installed via Ansible playbooks, plus Botkube chat-ops alerting.",
+      "summary": "This domain watches the DOKS clusters. Ansible playbooks install the metrics stack, the Loki log stack, the metrics server, and Jaeger tracing. The metrics stack is the kube-prometheus-stack Helm release prom with the Prometheus Operator, Prometheus, Grafana, and Alertmanager. Alertmanager sends alerts to Slack. A separate Terraform stack creates the prom-graf monitoring droplet.",
       "tags": [
-        "prometheus",
-        "grafana",
-        "loki",
-        "jaeger",
         "monitoring",
+        "prometheus",
+        "logging",
+        "tracing",
         "alerting"
       ],
-      "complexity": "complex",
+      "complexity": "moderate",
       "domainMeta": {
         "entities": [
+          "Monitoring and logs",
+          "metrics stack",
           "Prometheus Operator",
           "Grafana",
+          "Alertmanager",
           "Loki",
           "Promtail",
-          "Jaeger",
-          "node_exporter"
+          "Jaeger"
         ],
         "businessRules": [
-          "Metrics, logs and traces installed via Ansible-driven Helm charts",
-          "Ambassador emits zipkin-format traces to the Jaeger collector",
-          "node_exporter runs on all server hosts"
+          "The metrics stack and Loki run on the monitoring-node-pool.",
+          "The vault files dev-values.enc, test-values.enc, and prod-values.enc hold the encrypted template values of the metrics stack.",
+          "Grafana signs users in with GitHub and accepts the members of the Greenstand GitHub organization.",
+          "Alertmanager sends alerts to a Slack channel. It drops the Watchdog alert.",
+          "Loki keeps logs for seven days.",
+          "The API gateway sends a span for every request to Jaeger.",
+          "The Jaeger instance is an all-in-one deployment.",
+          "BotKube has install notes only. No playbook in this repo installs it."
         ],
         "crossDomainInteractions": [
-          "Configures tracing on the Ambassador gateway in Ingress & Identity",
-          "Monitors workloads across the Application & Data Platform",
-          "Runs on the monitoring node pool from Cloud & Cluster Provisioning"
+          "The metrics stack and Loki run on the monitoring-node-pool (Cloud & Cluster Provisioning).",
+          "Ambassador Mappings publish the Grafana, Alertmanager, Prometheus, and Jaeger web UIs (Ingress & Identity).",
+          "The trace_ambassador Ansible role makes the API gateway send spans to Jaeger (Ingress & Identity).",
+          "The API gateway ServiceMonitor targets the metrics stack (Ingress & Identity).",
+          "The RabbitMQ PodMonitor targets the metrics stack (Application & Data Platform)."
         ]
       }
     },
@@ -1073,119 +2672,260 @@
       "id": "flow:deploy-metrics",
       "type": "flow",
       "name": "Deploy Metrics Stack",
-      "summary": "Installs the kube-prometheus-stack (Prometheus, Grafana, Alertmanager) and node_exporter via Ansible.",
+      "summary": "An Ansible role installs the metrics stack on the monitoring-node-pool and publishes its three web UIs on the API gateway. A separate playbook installs the metrics server.",
       "tags": [
         "prometheus",
         "grafana",
+        "alertmanager",
         "ansible"
       ],
-      "complexity": "moderate",
+      "complexity": "complex",
       "domainMeta": {
-        "entryPoint": "prom-operator-playbook.yml",
+        "entryPoint": "ansible-playbook prom-operator-playbook.yml -e @<env>-values.enc --vault-password-file password_file (monitoring)",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:deploy-metrics:run-playbook",
+      "id": "step:deploy-metrics:run-metrics-playbook",
       "type": "step",
-      "name": "Run Prometheus playbook",
-      "summary": "Ansible playbook installs the Prometheus Operator via the prometheus_operator role.",
+      "name": "Run the Metrics Playbook",
+      "summary": "The playbook runs the prometheus_operator Ansible role. The operator passes the vault file of the environment. The vault file holds the encrypted template values.",
       "tags": [
         "ansible",
-        "prometheus"
+        "playbook",
+        "vault"
       ],
       "complexity": "simple",
       "filePath": "monitoring/prom-operator-playbook.yml",
       "lineRange": [
-        0,
-        0
+        2,
+        7
       ]
     },
     {
-      "id": "step:deploy-metrics:configure-values",
+      "id": "step:deploy-metrics:install-stack",
       "type": "step",
-      "name": "Configure stack values",
-      "summary": "Helm values configure Prometheus, Grafana and Alertmanager for the kube-prometheus-stack.",
+      "name": "Install kube-prometheus-stack",
+      "summary": "The Ansible role installs chart 31.0.0 as release prom in the monitoring namespace with templated values.",
       "tags": [
-        "helm",
-        "config"
+        "helm"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/prometheus_operator/tasks/main.yml",
+      "lineRange": [
+        2,
+        14
+      ]
+    },
+    {
+      "id": "step:deploy-metrics:place-and-store",
+      "type": "step",
+      "name": "Place the Stack and Keep Its Data",
+      "summary": "The Prometheus Operator and Prometheus run on the monitoring-node-pool. Prometheus keeps its data on a 40 Gi block storage volume. Its external URL is /prometheus/ on the host that a template value sets.",
+      "tags": [
+        "prometheus",
+        "storage"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/prometheus_operator/files/values.yaml",
+      "lineRange": [
+        4,
+        30
+      ]
+    },
+    {
+      "id": "step:deploy-metrics:sign-in-grafana",
+      "type": "step",
+      "name": "Sign In to Grafana with GitHub",
+      "summary": "Grafana keeps 5 Gi of data, serves under /grafana, and signs users in with GitHub. GitHub sign-in accepts the members of the Greenstand GitHub organization. The admin password comes from a template value.",
+      "tags": [
+        "grafana",
+        "sign-in"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/prometheus_operator/files/values.yaml",
+      "lineRange": [
+        40,
+        66
+      ]
+    },
+    {
+      "id": "step:deploy-metrics:route-alerts",
+      "type": "step",
+      "name": "Send Alerts to Slack",
+      "summary": "Alertmanager keeps 5 Gi of data, drops the Watchdog alert, and sends the other alerts to a Slack channel. It repeats an alert every 12 hours.",
+      "tags": [
+        "alertmanager",
+        "slack"
       ],
       "complexity": "moderate",
       "filePath": "monitoring/roles/prometheus_operator/files/values.yaml",
       "lineRange": [
-        0,
-        0
+        68,
+        114
       ]
     },
     {
-      "id": "step:deploy-metrics:install-exporter",
+      "id": "step:deploy-metrics:trim-scrape-targets",
       "type": "step",
-      "name": "Install node exporter",
-      "summary": "Ansible playbook installs Prometheus node_exporter on all server hosts.",
+      "name": "Trim the Scrape Targets",
+      "summary": "The values move the node exporter to port 30206 and turn off the etcd, controller manager, and scheduler metrics.",
       "tags": [
         "prometheus",
-        "exporter"
+        "scrape"
       ],
       "complexity": "simple",
-      "filePath": "monitoring/exporter-playbook.yml",
+      "filePath": "monitoring/roles/prometheus_operator/files/values.yaml",
       "lineRange": [
-        0,
-        0
+        116,
+        132
+      ]
+    },
+    {
+      "id": "step:deploy-metrics:publish-monitoring-uis",
+      "type": "step",
+      "name": "Publish the Web UIs",
+      "summary": "The Ansible role applies three Ambassador Mappings: /grafana/, /alertmanager/, and /prometheus/.",
+      "tags": [
+        "ambassador-mapping"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/prometheus_operator/files/monitor-mapping.yaml",
+      "lineRange": [
+        1,
+        29
+      ]
+    },
+    {
+      "id": "step:deploy-metrics:install-metrics-server",
+      "type": "step",
+      "name": "Install the Metrics Server",
+      "summary": "A separate playbook, metrics-server-playbook.yml, runs this Ansible role. It installs bitnami/metrics-server 5.8.3 in the metrics-server namespace on the cloud-services-node-pool. The values are inline. The Ansible role does not use the values.yaml file beside the tasks.",
+      "tags": [
+        "metrics-server",
+        "helm"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/metrics_server/tasks/main.yml",
+      "lineRange": [
+        2,
+        28
       ]
     },
     {
       "id": "flow:deploy-logging",
       "type": "flow",
       "name": "Deploy Logging (Loki)",
-      "summary": "Installs the Loki logging stack with Promtail and Fluent-bit via Ansible and Helm.",
+      "summary": "An Ansible role installs the Loki log stack with Promtail into the monitoring namespace. A cleanup script removes the older Elasticsearch log stack.",
       "tags": [
         "loki",
-        "logging",
+        "promtail",
         "ansible"
       ],
       "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "loki role",
+        "entryPoint": "ansible-playbook loki-playbook.yml (monitoring)",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:deploy-logging:install-loki",
+      "id": "step:deploy-logging:run-loki-playbook",
       "type": "step",
-      "name": "Install Loki stack",
-      "summary": "Ansible role adds the Loki Helm repository and installs the loki-stack chart.",
+      "name": "Run the Loki Playbook",
+      "summary": "The playbook runs the loki Ansible role on localhost. Its play name, Install prom operator, is a copy from the metrics playbook.",
       "tags": [
-        "loki",
-        "helm"
+        "ansible",
+        "playbook"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/loki-playbook.yml",
+      "lineRange": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": "step:deploy-logging:install-loki-stack",
+      "type": "step",
+      "name": "Install the Loki Stack",
+      "summary": "The Ansible role adds the grafana Helm repository and installs chart grafana/loki-stack 2.5.1 as release loki in the monitoring namespace.",
+      "tags": [
+        "helm",
+        "loki"
       ],
       "complexity": "simple",
       "filePath": "monitoring/roles/loki/tasks/main.yml",
       "lineRange": [
-        0,
-        0
+        2,
+        16
       ]
     },
     {
-      "id": "step:deploy-logging:configure-loki",
+      "id": "step:deploy-logging:keep-seven-days",
       "type": "step",
-      "name": "Configure Loki values",
-      "summary": "Helm values configure Loki, Promtail and Fluent-bit for log collection.",
+      "name": "Keep Logs for Seven Days",
+      "summary": "Loki runs on the monitoring-node-pool. The compactor and the table manager delete logs that are older than 168 hours.",
       "tags": [
-        "loki",
-        "config"
+        "retention"
       ],
       "complexity": "simple",
       "filePath": "monitoring/roles/loki/files/values.yaml",
       "lineRange": [
-        0,
-        0
+        2,
+        24
+      ]
+    },
+    {
+      "id": "step:deploy-logging:store-logs",
+      "type": "step",
+      "name": "Store Logs on Block Storage",
+      "summary": "Loki keeps its data on a 115 Gi block storage volume.",
+      "tags": [
+        "storage"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/loki/files/values.yaml",
+      "lineRange": [
+        49,
+        59
+      ]
+    },
+    {
+      "id": "step:deploy-logging:ship-logs",
+      "type": "step",
+      "name": "Ship Logs with Promtail",
+      "summary": "Promtail collects the logs and has a ServiceMonitor. The values turn off Fluent Bit and the Grafana of the chart.",
+      "tags": [
+        "promtail"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/loki/files/values.yaml",
+      "lineRange": [
+        62,
+        80
+      ]
+    },
+    {
+      "id": "step:deploy-logging:remove-old-stack",
+      "type": "step",
+      "name": "Remove the Old Elasticsearch Stack",
+      "summary": "The monitoring README tells the operator to run this script. It uninstalls the Elasticsearch, Kibana, Filebeat, and Curator releases and deletes the Elasticsearch volumes.",
+      "tags": [
+        "cleanup",
+        "elasticsearch"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/roles/elasticsearch/cleanup.sh",
+      "lineRange": [
+        1,
+        7
       ]
     },
     {
       "id": "flow:deploy-tracing",
       "type": "flow",
       "name": "Deploy Tracing (Jaeger)",
-      "summary": "Deploys Jaeger distributed tracing and wires the Ambassador gateway to emit zipkin traces.",
+      "summary": "Two Ansible playbooks install Jaeger and connect the API gateway to it. The first installs the Jaeger Operator and an all-in-one Jaeger instance. The second adds a TracingService to the API gateway.",
       "tags": [
         "jaeger",
         "tracing",
@@ -1193,86 +2933,232 @@
       ],
       "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "tracing playbook",
+        "entryPoint": "ansible-playbook -i hosts simple-tracing-playbook.yml, then trace-ambassador.yml (tracing)",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:deploy-tracing:deploy-jaeger",
+      "id": "step:deploy-tracing:run-tracing-playbook",
       "type": "step",
-      "name": "Deploy Jaeger",
-      "summary": "Deploy the Jaeger distributed tracing backend via the tracing Ansible playbooks.",
+      "name": "Run the Tracing Playbook",
+      "summary": "The playbook runs the jaeger_operator and simple_jaeger Ansible roles on localhost-py3.",
       "tags": [
-        "jaeger",
-        "tracing"
+        "ansible",
+        "playbook"
       ],
       "complexity": "simple",
-      "filePath": "tracing/README.md",
+      "filePath": "tracing/simple-tracing-playbook.yml",
       "lineRange": [
-        0,
-        0
+        2,
+        8
       ]
     },
     {
-      "id": "step:deploy-tracing:configure-ambassador",
+      "id": "step:deploy-tracing:install-jaeger-operator",
       "type": "step",
-      "name": "Configure TracingService",
-      "summary": "Ambassador TracingService sends zipkin-format traces to the jaeger-collector.",
+      "name": "Install the Jaeger Operator",
+      "summary": "The Ansible role installs chart jaegertracing/jaeger-operator 2.18.3 as release tracing in the tracing namespace.",
       "tags": [
-        "ambassador",
-        "tracing"
+        "helm",
+        "jaeger"
+      ],
+      "complexity": "simple",
+      "filePath": "tracing/roles/jaeger_operator/tasks/main.yml",
+      "lineRange": [
+        2,
+        19
+      ]
+    },
+    {
+      "id": "step:deploy-tracing:create-jaeger-instance",
+      "type": "step",
+      "name": "Create the Jaeger Instance",
+      "summary": "The Jaeger resource asks the Jaeger Operator for an all-in-one deployment with the query base path /tracing. A comment says that this strategy is not for production.",
+      "tags": [
+        "jaeger",
+        "custom-resource"
+      ],
+      "complexity": "simple",
+      "filePath": "tracing/roles/simple_jaeger/files/simple-jaeger.yaml",
+      "lineRange": [
+        1,
+        21
+      ]
+    },
+    {
+      "id": "step:deploy-tracing:publish-jaeger-ui",
+      "type": "step",
+      "name": "Publish the Jaeger Web UI",
+      "summary": "The Ambassador Mapping sends /tracing/ to jaeger-query on port 16686.",
+      "tags": [
+        "ambassador-mapping"
+      ],
+      "complexity": "simple",
+      "filePath": "tracing/roles/simple_jaeger/files/jaeger-ui-mapping.yaml",
+      "lineRange": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "step:deploy-tracing:run-gateway-tracing-playbook",
+      "type": "step",
+      "name": "Run the API Gateway Tracing Playbook",
+      "summary": "The second playbook runs the trace_ambassador Ansible role on localhost-py3.",
+      "tags": [
+        "ansible",
+        "playbook"
+      ],
+      "complexity": "simple",
+      "filePath": "tracing/trace-ambassador.yml",
+      "lineRange": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": "step:deploy-tracing:send-gateway-spans",
+      "type": "step",
+      "name": "Send API Gateway Spans to Jaeger",
+      "summary": "The TracingService makes the API gateway send a zipkin span for every request to jaeger-collector in the tracing namespace.",
+      "tags": [
+        "tracing",
+        "ambassador"
       ],
       "complexity": "simple",
       "filePath": "tracing/roles/trace_ambassador/files/trace-ambassador.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        13
       ]
     },
     {
-      "id": "step:deploy-tracing:restart-ambassador",
+      "id": "step:deploy-tracing:restart-gateway",
       "type": "step",
-      "name": "Restart Ambassador",
-      "summary": "Ansible role adds the tracing plugin and triggers a rolling restart of the ambassador deployment.",
+      "name": "Restart the API Gateway",
+      "summary": "The Ansible role applies the TracingService in the ambassador namespace. When the TracingService changes, the Ansible role restarts the ambassador Deployment.",
       "tags": [
-        "ambassador",
-        "restart"
+        "ansible",
+        "rollout"
       ],
       "complexity": "simple",
       "filePath": "tracing/roles/trace_ambassador/tasks/main.yml",
       "lineRange": [
-        0,
-        0
+        1,
+        11
+      ]
+    },
+    {
+      "id": "flow:provision-monitoring-droplet",
+      "type": "flow",
+      "name": "Provision Monitoring Droplet",
+      "summary": "A Terraform stack creates the standalone prom-graf droplet and the host monitoring.treetracker.org.",
+      "tags": [
+        "terraform",
+        "droplet",
+        "dns"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "terraform apply (monitoring/terraform)",
+        "entryType": "cli"
+      }
+    },
+    {
+      "id": "step:provision-monitoring-droplet:set-up-keys",
+      "type": "step",
+      "name": "Set Up the Keys",
+      "summary": "The README tells the operator to set up the DigitalOcean API token and the Spaces key pair of the remote state backend. Then the operator sources setup_keys.sh and runs terraform init and terraform plan.",
+      "tags": [
+        "credentials",
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/terraform/README.md",
+      "lineRange": [
+        3,
+        22
+      ]
+    },
+    {
+      "id": "step:provision-monitoring-droplet:keep-state",
+      "type": "step",
+      "name": "Keep State in Spaces",
+      "summary": "The remote state backend stores terraform-monitoring.tfstate in the Spaces bucket greenstandtf.",
+      "tags": [
+        "remote-state",
+        "spaces"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/terraform/backend.tf",
+      "lineRange": [
+        1,
+        17
+      ]
+    },
+    {
+      "id": "step:provision-monitoring-droplet:create-droplet",
+      "type": "step",
+      "name": "Create the Droplet",
+      "summary": "The stack creates the droplet prom-graf from the Ubuntu 18.04 image in sfo2, with the tag monitoring.",
+      "tags": [
+        "droplet"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/terraform/monitoring-nodes.tf",
+      "lineRange": [
+        1,
+        8
+      ]
+    },
+    {
+      "id": "step:provision-monitoring-droplet:create-domain",
+      "type": "step",
+      "name": "Create the Host",
+      "summary": "The stack creates the host monitoring.treetracker.org at the address of the droplet. It also adds a www CNAME record for the host.",
+      "tags": [
+        "dns"
+      ],
+      "complexity": "simple",
+      "filePath": "monitoring/terraform/monitoring-nodes.tf",
+      "lineRange": [
+        10,
+        20
       ]
     },
     {
       "id": "domain:platform-ops-ci",
       "type": "domain",
       "name": "Platform Operations & CI",
-      "summary": "Day-to-day operations and continuous integration: shell scripts to authenticate to the DOKS clusters, provision tooling and export credentials, plus pre-commit and GitHub Actions CI that enforce Terraform formatting.",
+      "summary": "This domain holds the tools that operators run by hand and the only CI check. An operator is a person who runs a script or a playbook from a workstation. The scripts save the kubeconfig of a DOKS cluster and load the keys for the remote state backends. Other scripts wrap Terraform commands and list the images of the deployed workloads. A GitHub Actions workflow runs the terraform_fmt pre-commit hook.",
       "tags": [
         "operations",
+        "scripts",
         "ci",
-        "doctl",
-        "pre-commit",
-        "scripts"
+        "pre-commit"
       ],
-      "complexity": "moderate",
+      "complexity": "simple",
       "domainMeta": {
         "entities": [
           "operator script",
           "doctl kubeconfig",
+          "Terraform wrapper script",
           "pre-commit hook",
           "GitHub Actions workflow"
         ],
         "businessRules": [
-          "Operators authenticate to each DOKS cluster with doctl and helm",
-          "terraform_fmt runs on every commit via pre-commit",
-          "CI runs pre-commit on pull requests and pushes to master"
+          "An operator is a person who runs a script or a playbook by hand from a workstation.",
+          "No workflow applies Terraform or deploys a workload.",
+          "The Pre-Commit workflow runs on each pull request and on each push to master.",
+          "The Pre-Commit job continues on error. A format failure does not fail the workflow.",
+          "The pre-commit configuration runs only the terraform_fmt hook.",
+          "Without a cluster name, the script doctl_setup.sh lists the clusters and stops.",
+          "No file calls the terraform/scripts wrappers."
         ],
         "crossDomainInteractions": [
-          "Enables credentials and cluster access for Cloud & Cluster Provisioning",
-          "Validates Terraform across all provisioning domains"
+          "Operator scripts save the kubeconfig of each DOKS cluster (Cloud & Cluster Provisioning).",
+          "Operator scripts load the keys for the remote state backends of the Terraform stacks (Cloud & Cluster Provisioning).",
+          "The CI workflow checks the format of the Terraform files of all domains."
         ]
       }
     },
@@ -1280,39 +3166,54 @@
       "id": "flow:cluster-access",
       "type": "flow",
       "name": "Cluster Access Setup",
-      "summary": "Operator scripts authenticate to DigitalOcean, save the kubeconfig for a target cluster and install required tooling.",
+      "summary": "An operator prepares a workstation and saves the kubeconfig of a DOKS cluster with doctl. The operator also loads the keys for Terraform runs from ~/.netrc.",
       "tags": [
         "doctl",
-        "kubernetes",
-        "tooling"
+        "kubeconfig",
+        "credentials"
       ],
       "complexity": "simple",
       "domainMeta": {
-        "entryPoint": "scripts/doctl_setup.sh",
+        "entryPoint": "scripts/doctl_setup.sh <cluster-name>",
         "entryType": "manual"
       }
     },
     {
-      "id": "step:cluster-access:export-credentials",
+      "id": "step:cluster-access:install-tools",
       "type": "step",
-      "name": "Export DO credentials",
-      "summary": "Export production DigitalOcean credentials from ~/.netrc into AWS-style environment variables.",
+      "name": "Install the Workstation Tools",
+      "summary": "The script installs build libraries, npm, pip, Ansible, the community.kubernetes collection, and the openshift client on Ubuntu. Line 6 downloads the Helm installer but does not run it.",
       "tags": [
-        "credentials",
-        "digitalocean"
+        "setup",
+        "ansible"
       ],
       "complexity": "simple",
-      "filePath": "scripts/setup-production-tf-do-keys.sh",
+      "filePath": "scripts/install-latest-ansible.sh",
       "lineRange": [
-        0,
-        0
+        1,
+        10
       ]
     },
     {
-      "id": "step:cluster-access:authenticate-doctl",
+      "id": "step:cluster-access:follow-access-guide",
       "type": "step",
-      "name": "Authenticate doctl",
-      "summary": "Authenticate to DigitalOcean and save the kubeconfig for a named Kubernetes cluster.",
+      "name": "Follow the Access Guide",
+      "summary": "The guide lists the steps: install doctl, authenticate, save the kubeconfig, switch the kubectl context, and install Helm 3. It names the dev-k8s-treetracker and test-k8s-treetracker clusters.",
+      "tags": [
+        "readme"
+      ],
+      "complexity": "simple",
+      "filePath": "scripts/README.md",
+      "lineRange": [
+        1,
+        13
+      ]
+    },
+    {
+      "id": "step:cluster-access:save-kubeconfig",
+      "type": "step",
+      "name": "Save the Kubeconfig",
+      "summary": "The script runs doctl auth init. With no cluster name it lists the clusters and stops with code 2. With a name it saves the kubeconfig of that cluster.",
       "tags": [
         "doctl",
         "kubeconfig"
@@ -1320,72 +3221,295 @@
       "complexity": "simple",
       "filePath": "scripts/doctl_setup.sh",
       "lineRange": [
-        0,
-        0
+        1,
+        9
       ]
     },
     {
-      "id": "step:cluster-access:install-tooling",
+      "id": "step:cluster-access:export-terraform-tokens",
       "type": "step",
-      "name": "Install tooling",
-      "summary": "Provision the host with Ansible, Docker, Helm 3 and the community.kubernetes collection.",
+      "name": "Load the Terraform Tokens",
+      "summary": "The script takes an environment name. It reads the DigitalOcean API token and the Spaces key pair from the matching lines of ~/.netrc. Terraform runs for that environment use these keys.",
       "tags": [
-        "ansible",
-        "helm"
+        "credentials",
+        "netrc"
       ],
       "complexity": "simple",
-      "filePath": "scripts/install-latest-ansible.sh",
+      "filePath": "scripts/export_do_tf_tokens.sh",
       "lineRange": [
-        0,
-        0
+        3,
+        9
+      ]
+    },
+    {
+      "id": "step:cluster-access:load-production-keys",
+      "type": "step",
+      "name": "Load the Production Spaces Keys",
+      "summary": "The script reads the Spaces key pair from the digitalocean.production.treetracker.org line of ~/.netrc. The production remote state backends use this key pair.",
+      "tags": [
+        "credentials",
+        "netrc"
+      ],
+      "complexity": "simple",
+      "filePath": "scripts/setup-production-tf-do-keys.sh",
+      "lineRange": [
+        6,
+        8
+      ]
+    },
+    {
+      "id": "step:cluster-access:load-aws-keys",
+      "type": "step",
+      "name": "Load the AWS Keys",
+      "summary": "The script reads the AWS key pair from the aws.treetracker.org line of ~/.netrc. The AWS stacks use this key pair.",
+      "tags": [
+        "credentials",
+        "aws"
+      ],
+      "complexity": "simple",
+      "filePath": "scripts/setup_keys.sh",
+      "lineRange": [
+        7,
+        11
+      ]
+    },
+    {
+      "id": "flow:run-terraform-stack",
+      "type": "flow",
+      "name": "Run a Terraform Stack by Hand",
+      "summary": "One-line wrapper scripts run terraform init, plan, and apply with the variable file of an environment in the current folder. No file calls them.",
+      "tags": [
+        "terraform",
+        "scripts"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "terraform/scripts/*.sh (run in a stack folder)",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:run-terraform-stack:load-dev-aws-keys",
+      "type": "step",
+      "name": "Load the Dev AWS Keys",
+      "summary": "The operator sources the script. It reads the AWS key pair from the aws.dev.treetracker.org line of ~/.netrc.",
+      "tags": [
+        "credentials",
+        "aws"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/scripts/setup-dev-aws-keys.sh",
+      "lineRange": [
+        7,
+        9
+      ]
+    },
+    {
+      "id": "step:run-terraform-stack:init-stack",
+      "type": "step",
+      "name": "Initialize the Stack",
+      "summary": "The script runs terraform init without a backend-config file. It fits the stacks with a full backend block, for example terraform/earnings.",
+      "tags": [
+        "terraform",
+        "init"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/scripts/init.sh",
+      "lineRange": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "step:run-terraform-stack:plan-changes",
+      "type": "step",
+      "name": "Plan the Changes",
+      "summary": "The script runs terraform plan with dev.env.tfvars. The scripts plan-test.sh and plan-prod.sh use test.env.tfvars and prod.env.tfvars.",
+      "tags": [
+        "terraform",
+        "plan"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/scripts/plan-dev.sh",
+      "lineRange": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "step:run-terraform-stack:apply-changes",
+      "type": "step",
+      "name": "Apply the Changes",
+      "summary": "The script runs terraform apply with dev.env.tfvars. The scripts apply-test.sh and apply-prod.sh use the test and prod variable files.",
+      "tags": [
+        "terraform",
+        "apply"
+      ],
+      "complexity": "simple",
+      "filePath": "terraform/scripts/apply-dev.sh",
+      "lineRange": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "flow:list-deployment-images",
+      "type": "flow",
+      "name": "Compare Deployed Images",
+      "summary": "A Python script lists every Deployment of the current DOKS cluster with its container images. A shell script compares the dev and test clusters.",
+      "tags": [
+        "kubernetes",
+        "python",
+        "inventory"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "python3 list_tags_for_deployments.py (tag_lister)",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:list-deployment-images:install-client",
+      "type": "step",
+      "name": "Install the Client",
+      "summary": "The README tells the operator to get cluster access, install the kubernetes Python client from requirements.txt, and run the script.",
+      "tags": [
+        "readme",
+        "python"
+      ],
+      "complexity": "simple",
+      "filePath": "tag_lister/README.md",
+      "lineRange": [
+        5,
+        9
+      ]
+    },
+    {
+      "id": "step:list-deployment-images:load-kubeconfig",
+      "type": "step",
+      "name": "Load the Kubeconfig",
+      "summary": "The script loads the local kubeconfig and falls back to the in-cluster configuration.",
+      "tags": [
+        "python",
+        "kubeconfig"
+      ],
+      "complexity": "simple",
+      "filePath": "tag_lister/list_tags_for_deployments.py",
+      "lineRange": [
+        11,
+        16
+      ]
+    },
+    {
+      "id": "step:list-deployment-images:list-deployments",
+      "type": "step",
+      "name": "List the Deployments",
+      "summary": "The script lists the Deployments of all namespaces. For each Deployment, it prints the name, the namespace, the time of the latest condition update, and the container images.",
+      "tags": [
+        "python",
+        "kubernetes"
+      ],
+      "complexity": "simple",
+      "filePath": "tag_lister/list_tags_for_deployments.py",
+      "lineRange": [
+        18,
+        35
+      ]
+    },
+    {
+      "id": "step:list-deployment-images:compare-clusters",
+      "type": "step",
+      "name": "Compare the Dev and Test Clusters",
+      "summary": "The script runs the lister on the dev and test kubectl contexts and keeps the treetracker lines. Then it opens the two lists in vimdiff.",
+      "tags": [
+        "script",
+        "compare"
+      ],
+      "complexity": "simple",
+      "filePath": "tag_lister/compare.sh",
+      "lineRange": [
+        1,
+        8
       ]
     },
     {
       "id": "flow:ci-validation",
       "type": "flow",
       "name": "CI Validation",
-      "summary": "Pre-commit and GitHub Actions enforce Terraform formatting on commits and pull requests.",
+      "summary": "The pre-commit tool runs the terraform_fmt hook on each commit of a contributor who installed it. A GitHub Actions workflow runs the same hook on pull requests and on pushes to master.",
       "tags": [
         "ci",
         "pre-commit",
-        "terraform"
+        "github-actions"
       ],
       "complexity": "simple",
       "domainMeta": {
-        "entryPoint": "git push / pull request",
+        "entryPoint": "git push to master / pull request",
         "entryType": "event"
       }
     },
     {
-      "id": "step:ci-validation:configure-hooks",
+      "id": "step:ci-validation:install-hooks",
       "type": "step",
-      "name": "Configure pre-commit hooks",
-      "summary": "Pre-commit config runs the terraform_fmt hook on every commit.",
+      "name": "Install the Hooks",
+      "summary": "The README tells contributors to install pre-commit, directly or with uv, and to run the hooks on all files.",
+      "tags": [
+        "readme",
+        "pre-commit"
+      ],
+      "complexity": "simple",
+      "filePath": "README.md",
+      "lineRange": [
+        10,
+        28
+      ]
+    },
+    {
+      "id": "step:ci-validation:configure-hook",
+      "type": "step",
+      "name": "Configure the Hook",
+      "summary": "The configuration runs only the terraform_fmt hook of pre-commit-terraform v1.71.0 at the pre-commit stage.",
       "tags": [
         "pre-commit",
-        "terraform"
+        "terraform-fmt"
       ],
       "complexity": "simple",
       "filePath": ".pre-commit-config.yaml",
       "lineRange": [
-        0,
-        0
+        1,
+        6
       ]
     },
     {
-      "id": "step:ci-validation:run-ci",
+      "id": "step:ci-validation:trigger-workflow",
       "type": "step",
-      "name": "Run CI workflow",
-      "summary": "GitHub Actions runs pre-commit hooks on pull requests and pushes to master with Terraform setup.",
+      "name": "Trigger the Workflow",
+      "summary": "The Pre-Commit workflow runs on each pull request and on each push to master.",
       "tags": [
         "github-actions",
-        "ci"
+        "trigger"
       ],
       "complexity": "simple",
       "filePath": ".github/workflows/pre-commit.yaml",
       "lineRange": [
-        0,
-        0
+        2,
+        8
+      ]
+    },
+    {
+      "id": "step:ci-validation:run-hooks",
+      "type": "step",
+      "name": "Run the Hooks",
+      "summary": "The job checks out the code, sets up Terraform, and runs the pre-commit action. It continues on error. A format failure does not fail the workflow.",
+      "tags": [
+        "github-actions",
+        "pre-commit"
+      ],
+      "complexity": "simple",
+      "filePath": ".github/workflows/pre-commit.yaml",
+      "lineRange": [
+        10,
+        17
       ]
     }
   ],
@@ -1399,63 +3523,119 @@
     },
     {
       "source": "flow:provision-doks-cluster",
-      "target": "step:provision-doks-cluster:configure-provider",
+      "target": "step:provision-doks-cluster:load-state-keys",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.2
+      "weight": 0.1
     },
     {
       "source": "flow:provision-doks-cluster",
-      "target": "step:provision-doks-cluster:set-variables",
+      "target": "step:provision-doks-cluster:configure-remote-state",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.5
+      "weight": 0.3
     },
     {
       "source": "flow:provision-doks-cluster",
-      "target": "step:provision-doks-cluster:define-cluster",
+      "target": "step:provision-doks-cluster:name-cluster",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.8
+      "weight": 0.4
     },
     {
       "source": "flow:provision-doks-cluster",
-      "target": "step:provision-doks-cluster:apply",
+      "target": "step:provision-doks-cluster:define-dev-cluster",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:provision-doks-cluster",
+      "target": "step:provision-doks-cluster:add-role-node-pools",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:provision-doks-cluster",
+      "target": "step:provision-doks-cluster:define-prod-cluster",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:provision-doks-cluster",
+      "target": "step:provision-doks-cluster:wire-kubernetes-provider",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
     },
     {
       "source": "domain:cloud-cluster-provisioning",
-      "target": "flow:provision-cloud-access",
+      "target": "flow:provision-bastion",
       "type": "contains_flow",
       "direction": "forward",
       "weight": 1.0
     },
     {
-      "source": "flow:provision-cloud-access",
-      "target": "step:provision-cloud-access:define-iam-users",
+      "source": "flow:provision-bastion",
+      "target": "step:provision-bastion:configure-provider",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:provision-bastion",
+      "target": "step:provision-bastion:keep-state",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:provision-bastion",
+      "target": "step:provision-bastion:create-bastion",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:cloud-cluster-provisioning",
+      "target": "flow:provision-aws-access-users",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:provision-aws-access-users",
+      "target": "step:provision-aws-access-users:load-aws-keys",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
-      "source": "flow:provision-cloud-access",
-      "target": "step:provision-cloud-access:provision-dns",
+      "source": "flow:provision-aws-access-users",
+      "target": "step:provision-aws-access-users:keep-state",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.5
+      "weight": 0.4
     },
     {
-      "source": "flow:provision-cloud-access",
-      "target": "step:provision-cloud-access:deploy-bastion",
+      "source": "flow:provision-aws-access-users",
+      "target": "step:provision-aws-access-users:create-site-deploy-user",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:provision-aws-access-users",
+      "target": "step:provision-aws-access-users:create-bulk-data-consumers",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
-      "source": "flow:provision-cloud-access",
-      "target": "step:provision-cloud-access:configure-state",
+      "source": "flow:provision-aws-access-users",
+      "target": "step:provision-aws-access-users:create-bulk-data-tester",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1469,17 +3649,45 @@
     },
     {
       "source": "flow:manage-sealed-secrets",
-      "target": "step:manage-sealed-secrets:create-secret",
+      "target": "step:manage-sealed-secrets:install-controller",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:manage-sealed-secrets",
+      "target": "step:manage-sealed-secrets:seal-secret",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
       "source": "flow:manage-sealed-secrets",
-      "target": "step:manage-sealed-secrets:create-db-secret",
+      "target": "step:manage-sealed-secrets:build-database-uri",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:manage-sealed-secrets",
+      "target": "step:manage-sealed-secrets:seal-service-connection",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:manage-sealed-secrets",
+      "target": "step:manage-sealed-secrets:seal-migration-connection",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
+    },
+    {
+      "source": "flow:manage-sealed-secrets",
+      "target": "step:manage-sealed-secrets:seal-broker-connection",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
     },
     {
       "source": "flow:manage-sealed-secrets",
@@ -1497,21 +3705,42 @@
     },
     {
       "source": "flow:provision-managed-postgres",
-      "target": "step:provision-managed-postgres:declare-provider",
+      "target": "step:provision-managed-postgres:load-state-keys",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:provision-managed-postgres",
+      "target": "step:provision-managed-postgres:keep-state",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
       "source": "flow:provision-managed-postgres",
-      "target": "step:provision-managed-postgres:define-cluster",
+      "target": "step:provision-managed-postgres:create-cluster",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:provision-managed-postgres",
+      "target": "step:provision-managed-postgres:restrict-trusted-sources",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
     },
     {
       "source": "flow:provision-managed-postgres",
-      "target": "step:provision-managed-postgres:define-databases",
+      "target": "step:provision-managed-postgres:add-read-replica",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:provision-managed-postgres",
+      "target": "step:provision-managed-postgres:create-databases",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1525,28 +3754,105 @@
     },
     {
       "source": "flow:provision-schema-grants",
-      "target": "step:provision-schema-grants:invoke-module",
+      "target": "step:provision-schema-grants:connect-as-admin",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:provision-schema-grants",
+      "target": "step:provision-schema-grants:call-schema-modules",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
       "source": "flow:provision-schema-grants",
-      "target": "step:provision-schema-grants:create-schema-role",
+      "target": "step:provision-schema-grants:create-schema-and-service-role",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:provision-schema-grants",
+      "target": "step:provision-schema-grants:create-migration-role",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:provision-schema-grants",
-      "target": "step:provision-schema-grants:grant-table-privileges",
+      "target": "step:provision-schema-grants:grant-read-only-access",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:provision-schema-grants",
+      "target": "step:provision-schema-grants:add-cross-schema-reads",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:provision-schema-grants",
-      "target": "step:provision-schema-grants:create-readonly-user",
+      "target": "step:provision-schema-grants:hand-write-keycloak-schema",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:provision-schema-grants",
+      "target": "step:provision-schema-grants:vary-dev-schemas",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:database-platform",
+      "target": "flow:provision-database-users",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:provision-database-users",
+      "target": "step:provision-database-users:create-human-roles",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:provision-database-users",
+      "target": "step:provision-database-users:grant-wallet-operator",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:provision-database-users",
+      "target": "step:provision-database-users:create-read-only-role",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:provision-database-users",
+      "target": "step:provision-database-users:keep-legacy-roles",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:provision-database-users",
+      "target": "step:provision-database-users:create-machine-role",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:provision-database-users",
+      "target": "step:provision-database-users:create-test-read-only-role",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1560,14 +3866,77 @@
     },
     {
       "source": "flow:database-backup",
-      "target": "step:database-backup:provision-backup-user",
+      "target": "step:database-backup:keep-state",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.5
+      "weight": 0.3
     },
     {
       "source": "flow:database-backup",
-      "target": "step:database-backup:provision-backup-bucket",
+      "target": "step:database-backup:create-backup-bucket",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:database-backup",
+      "target": "step:database-backup:create-backup-user",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:database-platform",
+      "target": "flow:deploy-pgpool",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:deploy-pgpool",
+      "target": "step:deploy-pgpool:bundle-base",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:deploy-pgpool",
+      "target": "step:deploy-pgpool:run-pooler",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:deploy-pgpool",
+      "target": "step:deploy-pgpool:expose-pooler",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:deploy-pgpool",
+      "target": "step:deploy-pgpool:configure-base-backend",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:deploy-pgpool",
+      "target": "step:deploy-pgpool:patch-production-config",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:deploy-pgpool",
+      "target": "step:deploy-pgpool:select-production-overlay",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:deploy-pgpool",
+      "target": "step:deploy-pgpool:warm-tile-cache",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1581,28 +3950,168 @@
     },
     {
       "source": "flow:deploy-api-gateway",
-      "target": "step:deploy-api-gateway:run-playbook",
+      "target": "step:deploy-api-gateway:run-gateway-playbook",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
       "source": "flow:deploy-api-gateway",
-      "target": "step:deploy-api-gateway:install-helm",
+      "target": "step:deploy-api-gateway:install-ambassador-chart",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:deploy-api-gateway",
-      "target": "step:deploy-api-gateway:provision-dns",
+      "target": "step:deploy-api-gateway:add-service-monitor",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:deploy-api-gateway",
-      "target": "step:deploy-api-gateway:apply-mappings",
+      "target": "step:deploy-api-gateway:set-up-tls",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:ingress-identity",
+      "target": "flow:manage-ingress-dns",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:manage-ingress-dns",
+      "target": "step:manage-ingress-dns:load-spaces-keys",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:manage-ingress-dns",
+      "target": "step:manage-ingress-dns:keep-state",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:manage-ingress-dns",
+      "target": "step:manage-ingress-dns:create-dev-ingress-host",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:manage-ingress-dns",
+      "target": "step:manage-ingress-dns:create-test-prod-ingress-hosts",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:ingress-identity",
+      "target": "flow:add-gateway-basic-auth",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:add-gateway-basic-auth",
+      "target": "step:add-gateway-basic-auth:hash-admin-password",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:add-gateway-basic-auth",
+      "target": "step:add-gateway-basic-auth:vault-user-data",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:add-gateway-basic-auth",
+      "target": "step:add-gateway-basic-auth:run-auth-playbook",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:add-gateway-basic-auth",
+      "target": "step:add-gateway-basic-auth:apply-users-secret",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:add-gateway-basic-auth",
+      "target": "step:add-gateway-basic-auth:deploy-auth-service",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:ingress-identity",
+      "target": "flow:build-keycloak-image",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:choose-keycloak-version",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:prepare-builder-stage",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:assemble-final-image",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:set-up-login-theme",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:brand-login-pages",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:add-web-map-banner",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:offer-identity-providers",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:build-keycloak-image",
+      "target": "step:build-keycloak-image:brand-account-console",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1616,35 +4125,56 @@
     },
     {
       "source": "flow:deploy-keycloak",
-      "target": "step:deploy-keycloak:build-image",
+      "target": "step:deploy-keycloak:choose-environment",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:deploy-keycloak",
+      "target": "step:deploy-keycloak:match-cluster-name",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
       "source": "flow:deploy-keycloak",
-      "target": "step:deploy-keycloak:apply-base",
+      "target": "step:deploy-keycloak:apply-overlay",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.4
     },
     {
       "source": "flow:deploy-keycloak",
-      "target": "step:deploy-keycloak:apply-overlay",
+      "target": "step:deploy-keycloak:run-keycloak",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-keycloak",
+      "target": "step:deploy-keycloak:publish-keycloak-path",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.6
     },
     {
       "source": "flow:deploy-keycloak",
-      "target": "step:deploy-keycloak:route-mapping",
+      "target": "step:deploy-keycloak:serve-test-page",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:deploy-keycloak",
-      "target": "step:deploy-keycloak:run-deploy",
+      "target": "step:deploy-keycloak:add-sealed-secret",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:deploy-keycloak",
+      "target": "step:deploy-keycloak:pin-production-image",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1658,28 +4188,42 @@
     },
     {
       "source": "flow:deploy-messaging",
-      "target": "step:deploy-messaging:install-operator",
+      "target": "step:deploy-messaging:install-cluster-operator",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
       "source": "flow:deploy-messaging",
-      "target": "step:deploy-messaging:define-cluster",
+      "target": "step:deploy-messaging:define-broker",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:deploy-messaging",
+      "target": "step:deploy-messaging:add-pod-monitor",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:deploy-messaging",
-      "target": "step:deploy-messaging:apply-overlay",
+      "target": "step:deploy-messaging:bundle-base",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:deploy-messaging",
+      "target": "step:deploy-messaging:scale-dev-down",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:deploy-messaging",
-      "target": "step:deploy-messaging:deploy",
+      "target": "step:deploy-messaging:deploy-per-environment",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1693,49 +4237,203 @@
     },
     {
       "source": "flow:deploy-workflow",
-      "target": "step:deploy-workflow:run-playbook",
+      "target": "step:deploy-workflow:set-environment-variables",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.3
+      "weight": 0.1
     },
     {
       "source": "flow:deploy-workflow",
-      "target": "step:deploy-workflow:configure-vars",
+      "target": "step:deploy-workflow:run-airflow-playbook",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.7
+      "weight": 0.2
     },
     {
       "source": "flow:deploy-workflow",
-      "target": "step:deploy-workflow:set-inventory",
+      "target": "step:deploy-workflow:create-sealed-secrets",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:deploy-workflow",
+      "target": "step:deploy-workflow:install-airflow-chart",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-workflow",
+      "target": "step:deploy-workflow:create-ui-users",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:deploy-workflow",
+      "target": "step:deploy-workflow:sync-dags",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-workflow",
+      "target": "step:deploy-workflow:pin-redis-image",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:deploy-workflow",
+      "target": "step:deploy-workflow:publish-airflow-ui",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
     },
     {
       "source": "domain:application-data-platform",
-      "target": "flow:deploy-data-platform",
+      "target": "flow:deploy-solr",
       "type": "contains_flow",
       "direction": "forward",
       "weight": 1.0
     },
     {
-      "source": "flow:deploy-data-platform",
-      "target": "step:deploy-data-platform:deploy-solr",
+      "source": "flow:deploy-solr",
+      "target": "step:deploy-solr:pick-target-cluster",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:deploy-solr",
+      "target": "step:deploy-solr:keep-state",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
-      "source": "flow:deploy-data-platform",
-      "target": "step:deploy-data-platform:wire-ckan-db",
+      "source": "flow:deploy-solr",
+      "target": "step:deploy-solr:configure-helm",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-solr",
+      "target": "step:deploy-solr:install-solr-operator",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
     },
     {
-      "source": "flow:deploy-data-platform",
-      "target": "step:deploy-data-platform:deploy-openproject",
+      "source": "flow:deploy-solr",
+      "target": "step:deploy-solr:install-zookeeper-crds",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-solr",
+      "target": "step:deploy-solr:install-solr-release",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:application-data-platform",
+      "target": "flow:deploy-ckan",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:deploy-ckan",
+      "target": "step:deploy-ckan:run-ckan-playbook",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:deploy-ckan",
+      "target": "step:deploy-ckan:name-database-service",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:deploy-ckan",
+      "target": "step:deploy-ckan:point-endpoints",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-ckan",
+      "target": "step:deploy-ckan:install-ckan-chart",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:deploy-ckan",
+      "target": "step:deploy-ckan:wire-ckan-databases",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-ckan",
+      "target": "step:deploy-ckan:expose-ckan",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:application-data-platform",
+      "target": "flow:deploy-openproject",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:deploy-openproject",
+      "target": "step:deploy-openproject:edit-host-setting",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:deploy-openproject",
+      "target": "step:deploy-openproject:create-namespace",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:deploy-openproject",
+      "target": "step:deploy-openproject:run-openproject",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-openproject",
+      "target": "step:deploy-openproject:seal-database-url",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:deploy-openproject",
+      "target": "step:deploy-openproject:expose-openproject",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-openproject",
+      "target": "step:deploy-openproject:publish-openproject-path",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1749,21 +4447,133 @@
     },
     {
       "source": "flow:deploy-web-apps",
-      "target": "step:deploy-web-apps:provision-web-map",
+      "target": "step:deploy-web-apps:keep-state",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:deploy-web-apps",
+      "target": "step:deploy-web-apps:host-prod-web-map",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
       "source": "flow:deploy-web-apps",
-      "target": "step:deploy-web-apps:provision-wallet-admin",
+      "target": "step:deploy-web-apps:host-dev-web-wallet",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-web-apps",
+      "target": "step:deploy-web-apps:host-admin-panels",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
     },
     {
       "source": "flow:deploy-web-apps",
-      "target": "step:deploy-web-apps:provision-cdn",
+      "target": "step:deploy-web-apps:host-herbarium",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-web-apps",
+      "target": "step:deploy-web-apps:define-cdn-images-api",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:application-data-platform",
+      "target": "flow:deploy-wallet-app-hosting",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:deploy-wallet-app-hosting",
+      "target": "step:deploy-wallet-app-hosting:update-with-change-set",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:deploy-wallet-app-hosting",
+      "target": "step:deploy-wallet-app-hosting:set-parameters",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:deploy-wallet-app-hosting",
+      "target": "step:deploy-wallet-app-hosting:create-private-bucket",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-wallet-app-hosting",
+      "target": "step:deploy-wallet-app-hosting:rewrite-paths",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:deploy-wallet-app-hosting",
+      "target": "step:deploy-wallet-app-hosting:create-distribution",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-wallet-app-hosting",
+      "target": "step:deploy-wallet-app-hosting:allow-cloudfront-read",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:application-data-platform",
+      "target": "flow:provision-earnings-upload-bucket",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:provision-earnings-upload-bucket",
+      "target": "step:provision-earnings-upload-bucket:keep-state",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:provision-earnings-upload-bucket",
+      "target": "step:provision-earnings-upload-bucket:set-environment-values",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:provision-earnings-upload-bucket",
+      "target": "step:provision-earnings-upload-bucket:create-upload-bucket",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:provision-earnings-upload-bucket",
+      "target": "step:provision-earnings-upload-bucket:create-upload-user",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:provision-earnings-upload-bucket",
+      "target": "step:provision-earnings-upload-bucket:allow-uploads",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1777,21 +4587,56 @@
     },
     {
       "source": "flow:deploy-metrics",
-      "target": "step:deploy-metrics:run-playbook",
+      "target": "step:deploy-metrics:run-metrics-playbook",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.3
+      "weight": 0.1
     },
     {
       "source": "flow:deploy-metrics",
-      "target": "step:deploy-metrics:configure-values",
+      "target": "step:deploy-metrics:install-stack",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.7
+      "weight": 0.2
     },
     {
       "source": "flow:deploy-metrics",
-      "target": "step:deploy-metrics:install-exporter",
+      "target": "step:deploy-metrics:place-and-store",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:deploy-metrics",
+      "target": "step:deploy-metrics:sign-in-grafana",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-metrics",
+      "target": "step:deploy-metrics:route-alerts",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:deploy-metrics",
+      "target": "step:deploy-metrics:trim-scrape-targets",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-metrics",
+      "target": "step:deploy-metrics:publish-monitoring-uis",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:deploy-metrics",
+      "target": "step:deploy-metrics:install-metrics-server",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1805,14 +4650,42 @@
     },
     {
       "source": "flow:deploy-logging",
-      "target": "step:deploy-logging:install-loki",
+      "target": "step:deploy-logging:run-loki-playbook",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:deploy-logging",
+      "target": "step:deploy-logging:install-loki-stack",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:deploy-logging",
+      "target": "step:deploy-logging:keep-seven-days",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:deploy-logging",
-      "target": "step:deploy-logging:configure-loki",
+      "target": "step:deploy-logging:store-logs",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:deploy-logging",
+      "target": "step:deploy-logging:ship-logs",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:deploy-logging",
+      "target": "step:deploy-logging:remove-old-stack",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1826,21 +4699,84 @@
     },
     {
       "source": "flow:deploy-tracing",
-      "target": "step:deploy-tracing:deploy-jaeger",
+      "target": "step:deploy-tracing:run-tracing-playbook",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:deploy-tracing",
+      "target": "step:deploy-tracing:install-jaeger-operator",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
       "source": "flow:deploy-tracing",
-      "target": "step:deploy-tracing:configure-ambassador",
+      "target": "step:deploy-tracing:create-jaeger-instance",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:deploy-tracing",
+      "target": "step:deploy-tracing:publish-jaeger-ui",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:deploy-tracing",
+      "target": "step:deploy-tracing:run-gateway-tracing-playbook",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
     },
     {
       "source": "flow:deploy-tracing",
-      "target": "step:deploy-tracing:restart-ambassador",
+      "target": "step:deploy-tracing:send-gateway-spans",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:deploy-tracing",
+      "target": "step:deploy-tracing:restart-gateway",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:observability",
+      "target": "flow:provision-monitoring-droplet",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:provision-monitoring-droplet",
+      "target": "step:provision-monitoring-droplet:set-up-keys",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:provision-monitoring-droplet",
+      "target": "step:provision-monitoring-droplet:keep-state",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:provision-monitoring-droplet",
+      "target": "step:provision-monitoring-droplet:create-droplet",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:provision-monitoring-droplet",
+      "target": "step:provision-monitoring-droplet:create-domain",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1854,21 +4790,112 @@
     },
     {
       "source": "flow:cluster-access",
-      "target": "step:cluster-access:export-credentials",
+      "target": "step:cluster-access:install-tools",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:cluster-access",
+      "target": "step:cluster-access:follow-access-guide",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
       "source": "flow:cluster-access",
-      "target": "step:cluster-access:authenticate-doctl",
+      "target": "step:cluster-access:save-kubeconfig",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:cluster-access",
+      "target": "step:cluster-access:export-terraform-tokens",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
     },
     {
       "source": "flow:cluster-access",
-      "target": "step:cluster-access:install-tooling",
+      "target": "step:cluster-access:load-production-keys",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:cluster-access",
+      "target": "step:cluster-access:load-aws-keys",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:platform-ops-ci",
+      "target": "flow:run-terraform-stack",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:run-terraform-stack",
+      "target": "step:run-terraform-stack:load-dev-aws-keys",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:run-terraform-stack",
+      "target": "step:run-terraform-stack:init-stack",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:run-terraform-stack",
+      "target": "step:run-terraform-stack:plan-changes",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:run-terraform-stack",
+      "target": "step:run-terraform-stack:apply-changes",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:platform-ops-ci",
+      "target": "flow:list-deployment-images",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:list-deployment-images",
+      "target": "step:list-deployment-images:install-client",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:list-deployment-images",
+      "target": "step:list-deployment-images:load-kubeconfig",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:list-deployment-images",
+      "target": "step:list-deployment-images:list-deployments",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:list-deployment-images",
+      "target": "step:list-deployment-images:compare-clusters",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1882,14 +4909,28 @@
     },
     {
       "source": "flow:ci-validation",
-      "target": "step:ci-validation:configure-hooks",
+      "target": "step:ci-validation:install-hooks",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:ci-validation",
+      "target": "step:ci-validation:configure-hook",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:ci-validation",
-      "target": "step:ci-validation:run-ci",
+      "target": "step:ci-validation:trigger-workflow",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:ci-validation",
+      "target": "step:ci-validation:run-hooks",
       "type": "flow_step",
       "direction": "forward",
       "weight": 1.0
@@ -1899,31 +4940,31 @@
       "target": "domain:database-platform",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Provides the network and IAM foundation the managed Postgres tier depends on",
-      "weight": 0.5
+      "description": "The DOKS node pools carry the tag treetracker-database-access. The bastion carries the tag bastion. The database firewall trusts both tags. The Sealed Secret scripts read the passwords of the service and migration roles with doctl.",
+      "weight": 0.6
     },
     {
       "source": "domain:cloud-cluster-provisioning",
       "target": "domain:ingress-identity",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Provides the DOKS cluster and sealed secrets that host the gateway and Keycloak",
-      "weight": 0.7
+      "description": "The API gateway and Keycloak run on the DOKS clusters. The sealed-secrets controller decrypts the Sealed Secrets of Keycloak.",
+      "weight": 0.6
     },
     {
       "source": "domain:cloud-cluster-provisioning",
       "target": "domain:application-data-platform",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Provides the cluster and node pools that run application workloads",
-      "weight": 0.7
+      "description": "Airflow, the message broker, and CKAN run on the cloud-services-node-pool. The cf_user IAM user has access to the buckets of the static websites.",
+      "weight": 0.6
     },
     {
       "source": "domain:cloud-cluster-provisioning",
       "target": "domain:observability",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Provides the dedicated monitoring node pool for the observability stack",
+      "description": "The metrics stack and Loki run on the monitoring-node-pool of the DOKS clusters.",
       "weight": 0.6
     },
     {
@@ -1931,7 +4972,7 @@
       "target": "domain:ingress-identity",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Supplies the keycloak schema and role that back the identity provider",
+      "description": "Keycloak keeps its data in the keycloak schema of the shared database. It connects as the service role s_keycloak.",
       "weight": 0.6
     },
     {
@@ -1939,7 +4980,7 @@
       "target": "domain:application-data-platform",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Backs Airflow, CKAN and other services with managed Postgres databases",
+      "description": "Airflow connects to the airflow schema as s_airflow. CKAN uses the ckan and ckan_datastore databases.",
       "weight": 0.6
     },
     {
@@ -1947,7 +4988,15 @@
       "target": "domain:application-data-platform",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Ambassador routes external HTTP traffic to application and data services",
+      "description": "Ambassador Mappings publish the Airflow web UI at /airflow/ and OpenProject at /openproject/ on the ingress host.",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:ingress-identity",
+      "target": "domain:observability",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "The ambassador Ansible role adds a ServiceMonitor for the metrics stack. The API gateway publishes the Grafana, Alertmanager, Prometheus, and Jaeger web UIs.",
       "weight": 0.6
     },
     {
@@ -1955,16 +5004,24 @@
       "target": "domain:ingress-identity",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Configures the Ambassador gateway to emit distributed traces to Jaeger",
-      "weight": 0.4
+      "description": "The trace_ambassador Ansible role adds a TracingService to the API gateway and restarts it. The API gateway then sends a span for each request to Jaeger.",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:application-data-platform",
+      "target": "domain:observability",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "The RabbitMQ base adds a PodMonitor for the metrics stack.",
+      "weight": 0.6
     },
     {
       "source": "domain:platform-ops-ci",
       "target": "domain:cloud-cluster-provisioning",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Operator scripts and CI supply credentials and validate the provisioning Terraform",
-      "weight": 0.5
+      "description": "Operator scripts save the kubeconfig of each DOKS cluster. They also load the keys for the remote state backends of the Terraform stacks.",
+      "weight": 0.6
     }
   ],
   "layers": [],

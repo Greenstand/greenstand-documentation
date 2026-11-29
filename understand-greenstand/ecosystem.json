@@ -13,7 +13,7 @@
     "treetracker-android": "0303c06",
     "treetracker-field-data": "8ffb53c",
     "treetracker-airflow-dags": "a537231",
-    "treetracker-infrastructure": "a740d11"
+    "treetracker-infrastructure": "b2a0065"
   },
   "views": [
     {"id": "capture", "direction": "TB"},
@@ -85,7 +85,7 @@
     { "from": "treetracker-airflow-dags", "to": "postgres", "label": "copies captures once a day", "view": "database",
       "evidence": "treetracker-airflow-dags migrate_captures_dag.py:41,63 (schedule @daily, the domain-migration-scripts image), migrate_captures_dag.py:133-146 (migrate_raw_capture, migrate_approved_capture)" },
     { "from": "treetracker-infrastructure", "to": "treetracker-airflow-dags", "label": "deploys the pipelines", "view": "platform",
-      "evidence": "treetracker-infrastructure airflow/roles/airflow/tasks/main.yml:174" },
+      "evidence": "treetracker-infrastructure airflow/roles/airflow/tasks/main.yml:176" },
     { "from": "treetracker-infrastructure", "to": "postgres", "label": "provisions", "view": "platform",
       "evidence": "treetracker-infrastructure database/terraform/database.tf:2" },
     { "from": "treetracker-infrastructure", "to": "rabbitmq", "label": "runs", "view": "platform",
@@ -93,6 +93,6 @@
     { "from": "treetracker-infrastructure", "to": "keycloak", "label": "runs", "view": "platform",
       "evidence": "treetracker-infrastructure keycloak/lib/kubernetes/base/deployment.yaml:19" },
     { "from": "treetracker-infrastructure", "to": "gateway", "label": "runs", "view": "platform",
-      "evidence": "treetracker-infrastructure api_gateway/ambassador-playbook.yml" }
+      "evidence": "treetracker-infrastructure api_gateway/ambassador-playbook.yml:2" }
   ]
 }

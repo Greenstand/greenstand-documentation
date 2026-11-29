@@ -123,7 +123,7 @@ Go deeper: [Documentation](https://github.com/Greenstand/greenstand-documentatio
 ### Infrastructure
 
 - **[treetracker-infrastructure](repos/treetracker-infrastructure/)**: The infrastructure as code: Kubernetes, PostgreSQL, and observability on DigitalOcean and AWS. Terraform.\
-  [Viewer](https://greenstand.github.io/greenstand-documentation/treetracker-infrastructure/) · [Onboarding](repos/treetracker-infrastructure/ONBOARDING.md) · [Glossary](repos/treetracker-infrastructure/GLOSSARY.md) · [README](repos/treetracker-infrastructure/README.md) · [Source](https://github.com/Greenstand/treetracker-infrastructure) · Snapshot 2026‑09‑03 at [`a740d11`](https://github.com/Greenstand/treetracker-infrastructure/commit/a740d11ffe60cb8d7f05b5006cf80583bd267aa5)
+  [Viewer](https://greenstand.github.io/greenstand-documentation/treetracker-infrastructure/) · [Onboarding](repos/treetracker-infrastructure/ONBOARDING.md) · [Glossary](repos/treetracker-infrastructure/GLOSSARY.md) · [README](repos/treetracker-infrastructure/README.md) · [Source](https://github.com/Greenstand/treetracker-infrastructure) · Snapshot 2026‑11‑28 at [`b2a0065`](https://github.com/Greenstand/treetracker-infrastructure/commit/b2a0065ee26545b915f708c8305a175881af3dfc)
 
 ### Organization
 
