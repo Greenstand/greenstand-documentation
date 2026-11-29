@@ -13,6 +13,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **Action token**: treetracker-wallet-app: [Share Links and Claims](repos/treetracker-wallet-app/GLOSSARY.md#share-links-and-claims)
 - **active_tree_region**: treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection)
 - **active_tree_region view**: treetracker-airflow-dags: [Web-Map Precompute](repos/treetracker-airflow-dags/GLOSSARY.md#web-map-precompute)
+- **Admin page**: treetracker-web-map-client: [Admin and Site Settings](repos/treetracker-web-map-client/GLOSSARY.md#admin-and-site-settings)
 - **AdminRole**: treetracker-admin-api: [Identity & Access Control](repos/treetracker-admin-api/GLOSSARY.md#identity--access-control)
 - **AdminUser**: treetracker-admin-api: [Identity & Access Control](repos/treetracker-admin-api/GLOSSARY.md#identity--access-control)
 - **AGPL-3.0 License**: Greenstand-Overview: [Governance & Legal](repos/Greenstand-Overview/GLOSSARY.md#governance--legal)
@@ -55,6 +56,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **clusters**: treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection)
 - **Clusters and deploys**: shared resources: [Clusters and deploys](docs/shared-resources.md#clusters-and-deploys)
 - **Code of Conduct**: Greenstand-Overview: [Governance & Legal](repos/Greenstand-Overview/GLOSSARY.md#governance--legal)
+- **Color mode (light or dark)**: treetracker-web-map-client: [Admin and Site Settings](repos/treetracker-web-map-client/GLOSSARY.md#admin-and-site-settings)
 - **Community role**: Greenstand-Overview: [Governance & Legal](repos/Greenstand-Overview/GLOSSARY.md#governance--legal)
 - **Config**: treetracker-tile-server: [Map Tile Serving](repos/treetracker-tile-server/GLOSSARY.md#map-tile-serving), [Tile Stylesheet Composition](repos/treetracker-tile-server/GLOSSARY.md#tile-stylesheet-composition)
 - **Container registry**: shared resources: [Container registry](docs/shared-resources.md#container-registry)
@@ -72,8 +74,9 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 
 - **DAG**: treetracker-airflow-dags: [Platform & Orchestration](repos/treetracker-airflow-dags/GLOSSARY.md#platform--orchestration)
 - **Dashboard**: treetracker-android: [Dashboard, Map & App Settings](repos/treetracker-android/GLOSSARY.md#dashboard-map--app-settings)
-- **Dashboard config (navbar items, logo URL, map initial location)**: treetracker-web-map-client: [Authentication and Admin](repos/treetracker-web-map-client/GLOSSARY.md#authentication-and-admin)
+- **Dashboard settings (navbar links, logo URL, initial map location)**: treetracker-web-map-client: [Admin and Site Settings](repos/treetracker-web-map-client/GLOSSARY.md#admin-and-site-settings)
 - **Dashboard Stat**: treetracker-admin-client: [Reporting & Analytics Dashboard](repos/treetracker-admin-client/GLOSSARY.md#reporting--analytics-dashboard)
+- **Date range (start and end date)**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
 - **Date Range Filter**: treetracker-admin-client: [Reporting & Analytics Dashboard](repos/treetracker-admin-client/GLOSSARY.md#reporting--analytics-dashboard)
 - **DB_URL**: treetracker-tile-server: [Tile Stylesheet Composition](repos/treetracker-tile-server/GLOSSARY.md#tile-stylesheet-composition)
 - **db-migrate migration**: treetracker-field-data: [Schema Migrations & Seed Data](repos/treetracker-field-data/GLOSSARY.md#schema-migrations--seed-data)
@@ -101,7 +104,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **earnings**: treetracker-airflow-dags: [Data Export](repos/treetracker-airflow-dags/GLOSSARY.md#data-export)
 - **email**: treetracker-field-data: [Wallet Registration](repos/treetracker-field-data/GLOSSARY.md#wallet-registration)
 - **Embed code (iframe)**: treetracker-web-map-client: [Sharing and Embedding](repos/treetracker-web-map-client/GLOSSARY.md#sharing-and-embedding)
-- **Embed flag**: treetracker-web-map-client: [Sharing and Embedding](repos/treetracker-web-map-client/GLOSSARY.md#sharing-and-embedding)
+- **Embed flag (embed=true)**: treetracker-web-map-client: [Sharing and Embedding](repos/treetracker-web-map-client/GLOSSARY.md#sharing-and-embedding)
 - **entity**: treetracker-airflow-dags: [Data Migration](repos/treetracker-airflow-dags/GLOSSARY.md#data-migration)
 - **entity and entity_relationship**: treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection)
 - **Environmental asset**: Greenstand-Overview: [Token Economy (Greenstand Token)](repos/Greenstand-Overview/GLOSSARY.md#token-economy-greenstand-token)
@@ -113,10 +116,11 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **Facebook like**: treetracker-web-map-client: [Sharing and Embedding](repos/treetracker-web-map-client/GLOSSARY.md#sharing-and-embedding)
 - **FCC contract earnings**: treetracker-airflow-dags: [Reporting & Analytics](repos/treetracker-airflow-dags/GLOSSARY.md#reporting--analytics)
 - **Feature file**: Greenstand-Overview: [Contributor Onboarding & Development Workflow](repos/Greenstand-Overview/GLOSSARY.md#contributor-onboarding--development-workflow)
+- **Featured grower**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
 - **Featured organization**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
-- **Featured planter**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
 - **Featured tree**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
 - **Featured wallet**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
+- **Full-screen choice**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
 
 ## G
 
@@ -124,11 +128,13 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **GisFeature**: treetracker-query-api: [Geospatial & Mapping](repos/treetracker-query-api/GLOSSARY.md#geospatial--mapping)
 - **GitHub Actions workflow**: treetracker-infrastructure: [Platform Operations & CI](repos/treetracker-infrastructure/GLOSSARY.md#platform-operations--ci)
 - **GitHub issue**: Greenstand-Overview: [Product Strategy & Planning](repos/Greenstand-Overview/GLOSSARY.md#product-strategy--planning)
+- **Global view**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
+- **Google Analytics ID**: treetracker-web-map-client: [Admin and Site Settings](repos/treetracker-web-map-client/GLOSSARY.md#admin-and-site-settings)
 - **GPS convergence**: treetracker-android: [Tree Capture](repos/treetracker-android/GLOSSARY.md#tree-capture)
 - **GPS track**: treetracker-android: [Dashboard, Map & App Settings](repos/treetracker-android/GLOSSARY.md#dashboard-map--app-settings), [Data Sync & Upload](repos/treetracker-android/GLOSSARY.md#data-sync--upload)
 - **Grafana**: treetracker-infrastructure: [Observability & Alerting](repos/treetracker-infrastructure/GLOSSARY.md#observability--alerting)
 - **grant**: treetracker-infrastructure: [Database Platform](repos/treetracker-infrastructure/GLOSSARY.md#database-platform)
-- **Grower**: treetracker-admin-client: [Grower Management](repos/treetracker-admin-client/GLOSSARY.md#grower-management) · treetracker-airflow-dags: [Data Export](repos/treetracker-airflow-dags/GLOSSARY.md#data-export) · treetracker-android: [Grower Onboarding & Identity](repos/treetracker-android/GLOSSARY.md#grower-onboarding--identity), [Organization & Wallet Selection](repos/treetracker-android/GLOSSARY.md#organization--wallet-selection)
+- **Grower**: treetracker-admin-client: [Grower Management](repos/treetracker-admin-client/GLOSSARY.md#grower-management) · treetracker-airflow-dags: [Data Export](repos/treetracker-airflow-dags/GLOSSARY.md#data-export) · treetracker-android: [Grower Onboarding & Identity](repos/treetracker-android/GLOSSARY.md#grower-onboarding--identity), [Organization & Wallet Selection](repos/treetracker-android/GLOSSARY.md#organization--wallet-selection) · treetracker-web-map-client: [Entity Profiles](repos/treetracker-web-map-client/GLOSSARY.md#entity-profiles)
 - **Grower Registration**: treetracker-admin-client: [Grower Management](repos/treetracker-admin-client/GLOSSARY.md#grower-management)
 - **Grower Selfie**: treetracker-admin-client: [Grower Management](repos/treetracker-admin-client/GLOSSARY.md#grower-management)
 - **grower_account_id**: treetracker-field-data: [Wallet Registration](repos/treetracker-field-data/GLOSSARY.md#wallet-registration)
@@ -159,8 +165,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 
 - **Keycloak realm**: treetracker-infrastructure: [Ingress & Identity](repos/treetracker-infrastructure/GLOSSARY.md#ingress--identity)
 - **Keycloak session**: treetracker-wallet-app: [Authentication and Identity](repos/treetracker-wallet-app/GLOSSARY.md#authentication-and-identity)
-- **Keycloak token**: treetracker-web-map-client: [Authentication and Admin](repos/treetracker-web-map-client/GLOSSARY.md#authentication-and-admin)
-- **Keyword (tree id)**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
+- **Keyword (tree ID)**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
 - **Knex Connection**: images-api: [Data Persistence](repos/images-api/GLOSSARY.md#data-persistence)
 - **knex seed**: treetracker-field-data: [Schema Migrations & Seed Data](repos/treetracker-field-data/GLOSSARY.md#schema-migrations--seed-data)
 - **knexLegacyDB**: treetracker-field-data: [Legacy Database Bridging](repos/treetracker-field-data/GLOSSARY.md#legacy-database-bridging)
@@ -173,7 +178,6 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 
 - **Language**: treetracker-android: [Dashboard, Map & App Settings](repos/treetracker-android/GLOSSARY.md#dashboard-map--app-settings), [Grower Onboarding & Identity](repos/treetracker-android/GLOSSARY.md#grower-onboarding--identity)
 - **Layer l1**: treetracker-tile-server: [Tile Stylesheet Composition](repos/treetracker-tile-server/GLOSSARY.md#tile-stylesheet-composition)
-- **Layout**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
 - **Legacy tree**: treetracker-android: [Data Sync & Upload](repos/treetracker-android/GLOSSARY.md#data-sync--upload) · treetracker-field-data: [Legacy Database Bridging](repos/treetracker-field-data/GLOSSARY.md#legacy-database-bridging)
 - **LegacySession**: treetracker-field-data: [Legacy Database Bridging](repos/treetracker-field-data/GLOSSARY.md#legacy-database-bridging)
 - **Location**: treetracker-android: [Data Sync & Upload](repos/treetracker-android/GLOSSARY.md#data-sync--upload), [Tree Capture](repos/treetracker-android/GLOSSARY.md#tree-capture)
@@ -186,9 +190,9 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 
 - **Managed Postgres cluster**: treetracker-infrastructure: [Database Platform](repos/treetracker-infrastructure/GLOSSARY.md#database-platform)
 - **Managed wallet**: treetracker-wallet-admin-client: [Wallet Management](repos/treetracker-wallet-admin-client/GLOSSARY.md#wallet-management)
-- **Map (query planner)**: treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection) · treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
+- **Map (query planner)**: treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection)
 - **Map bounds**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
-- **Map filters (userid, map_name, wallet, timeline)**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
+- **Map filter (by grower, organization map name, wallet, or date range)**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
 - **map tile**: treetracker-airflow-dags: [Web-Map Precompute](repos/treetracker-airflow-dags/GLOSSARY.md#web-map-precompute)
 - **Mapnik XML templates (xml, xmlTree, xmlJson, xml2, xmlTree2, xmlTree3, xmlJson2, xmlJson3)**: treetracker-tile-server: [Tile Stylesheet Composition](repos/treetracker-tile-server/GLOSSARY.md#tile-stylesheet-composition)
 - **mapnik.Grid**: treetracker-tile-server: [Map Tile Serving](repos/treetracker-tile-server/GLOSSARY.md#map-tile-serving)
@@ -204,7 +208,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 
 ## N
 
-- **Navbar config**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
+- **Navbar link**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
 - **Node network**: Greenstand-Overview: [Token Economy (Greenstand Token)](repos/Greenstand-Overview/GLOSSARY.md#token-economy-greenstand-token)
 - **node pool**: treetracker-infrastructure: [Cloud & Cluster Provisioning](repos/treetracker-infrastructure/GLOSSARY.md#cloud--cluster-provisioning)
 - **node_exporter**: treetracker-infrastructure: [Observability & Alerting](repos/treetracker-infrastructure/GLOSSARY.md#observability--alerting)
@@ -212,11 +216,10 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 ## O
 
 - **Officer**: Greenstand-Overview: [Governance & Legal](repos/Greenstand-Overview/GLOSSARY.md#governance--legal)
-- **OIDC user**: treetracker-web-map-client: [Authentication and Admin](repos/treetracker-web-map-client/GLOSSARY.md#authentication-and-admin)
 - **operator script**: treetracker-infrastructure: [Platform Operations & CI](repos/treetracker-infrastructure/GLOSSARY.md#platform-operations--ci)
 - **Org link**: treetracker-android: [Organization & Wallet Selection](repos/treetracker-android/GLOSSARY.md#organization--wallet-selection)
 - **Organization**: treetracker-admin-api: [Organization Management](repos/treetracker-admin-api/GLOSSARY.md#organization-management) · treetracker-admin-client: [Authentication & Access Control](repos/treetracker-admin-client/GLOSSARY.md#authentication--access-control) · treetracker-airflow-dags: [Data Export](repos/treetracker-airflow-dags/GLOSSARY.md#data-export) · treetracker-android: [Organization & Wallet Selection](repos/treetracker-android/GLOSSARY.md#organization--wallet-selection) · treetracker-field-data: [Session & Track Tracking](repos/treetracker-field-data/GLOSSARY.md#session--track-tracking) · treetracker-query-api: [Stakeholder Directory](repos/treetracker-query-api/GLOSSARY.md#stakeholder-directory) · treetracker-web-map-client: [Entity Profiles](repos/treetracker-web-map-client/GLOSSARY.md#entity-profiles)
-- **Organization 178**: treetracker-web-map-client: [Authentication and Admin](repos/treetracker-web-map-client/GLOSSARY.md#authentication-and-admin)
+- **Organization 178**: treetracker-web-map-client: [Admin and Site Settings](repos/treetracker-web-map-client/GLOSSARY.md#admin-and-site-settings)
 - **Organization Assignment**: treetracker-admin-client: [Grower Management](repos/treetracker-admin-client/GLOSSARY.md#grower-management)
 - **Organization override**: treetracker-android: [Organization & Wallet Selection](repos/treetracker-android/GLOSSARY.md#organization--wallet-selection)
 - **organization_id**: treetracker-field-data: [Session & Track Tracking](repos/treetracker-field-data/GLOSSARY.md#session--track-tracking)
@@ -226,6 +229,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 
 ## P
 
+- **Page layout (desktop, mobile, embed)**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
 - **Parent window message**: treetracker-web-map-client: [Sharing and Embedding](repos/treetracker-web-map-client/GLOSSARY.md#sharing-and-embedding)
 - **Parent/Child Relationship**: treetracker-admin-client: [Stakeholder & Organization Management](repos/treetracker-admin-client/GLOSSARY.md#stakeholder--organization-management)
 - **Payment Confirmation**: treetracker-admin-client: [Earnings & Payments Reporting](repos/treetracker-admin-client/GLOSSARY.md#earnings--payments-reporting)
@@ -239,7 +243,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **Photo**: treetracker-android: [Data Sync & Upload](repos/treetracker-android/GLOSSARY.md#data-sync--upload)
 - **Photo and upload storage**: shared resources: [Photo and upload storage](docs/shared-resources.md#photo-and-upload-storage)
 - **PID lock**: treetracker-airflow-dags: [Platform & Orchestration](repos/treetracker-airflow-dags/GLOSSARY.md#platform--orchestration)
-- **planter**: treetracker-admin-api: [Grower Management](repos/treetracker-admin-api/GLOSSARY.md#grower-management) · treetracker-airflow-dags: [Data Export](repos/treetracker-airflow-dags/GLOSSARY.md#data-export), [Data Migration](repos/treetracker-airflow-dags/GLOSSARY.md#data-migration) · treetracker-field-data: [Legacy Database Bridging](repos/treetracker-field-data/GLOSSARY.md#legacy-database-bridging) · treetracker-query-api: [Stakeholder Directory](repos/treetracker-query-api/GLOSSARY.md#stakeholder-directory) · treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection) · treetracker-web-map-client: [Entity Profiles](repos/treetracker-web-map-client/GLOSSARY.md#entity-profiles)
+- **planter**: treetracker-admin-api: [Grower Management](repos/treetracker-admin-api/GLOSSARY.md#grower-management) · treetracker-airflow-dags: [Data Export](repos/treetracker-airflow-dags/GLOSSARY.md#data-export), [Data Migration](repos/treetracker-airflow-dags/GLOSSARY.md#data-migration) · treetracker-field-data: [Legacy Database Bridging](repos/treetracker-field-data/GLOSSARY.md#legacy-database-bridging) · treetracker-query-api: [Stakeholder Directory](repos/treetracker-query-api/GLOSSARY.md#stakeholder-directory) · treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection)
 - **planter_location view**: treetracker-airflow-dags: [Web-Map Precompute](repos/treetracker-airflow-dags/GLOSSARY.md#web-map-precompute)
 - **planter_registrations**: treetracker-field-data: [Legacy Database Bridging](repos/treetracker-field-data/GLOSSARY.md#legacy-database-bridging)
 - **PlanterRegistration**: treetracker-admin-api: [Grower Management](repos/treetracker-admin-api/GLOSSARY.md#grower-management)
@@ -256,6 +260,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 ## Q
 
 - **QR payload**: treetracker-wallet-app: [Search and Discovery](repos/treetracker-wallet-app/GLOSSARY.md#search-and-discovery)
+- **Query-string link**: treetracker-web-map-client: [Sharing and Embedding](repos/treetracker-web-map-client/GLOSSARY.md#sharing-and-embedding)
 - **Question**: treetracker-android: [Grower Messaging](repos/treetracker-android/GLOSSARY.md#grower-messaging)
 
 ## R
@@ -286,8 +291,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **role**: treetracker-infrastructure: [Database Platform](repos/treetracker-infrastructure/GLOSSARY.md#database-platform)
 - **rotation_matrix**: treetracker-field-data: [Raw Capture Ingestion](repos/treetracker-field-data/GLOSSARY.md#raw-capture-ingestion)
 - **Route/Menu Entry**: treetracker-admin-client: [Authentication & Access Control](repos/treetracker-admin-client/GLOSSARY.md#authentication--access-control)
-- **RPT permission**: treetracker-web-map-client: [Authentication and Admin](repos/treetracker-web-map-client/GLOSSARY.md#authentication-and-admin)
-- **Runtime env (tile server URL, subdomains, web map API)**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
+- **Runtime setting**: treetracker-web-map-client: [Admin and Site Settings](repos/treetracker-web-map-client/GLOSSARY.md#admin-and-site-settings)
 
 ## S
 
@@ -333,9 +337,8 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 ## T
 
 - **Tag**: treetracker-admin-api: [Species & Tag Catalog](repos/treetracker-admin-api/GLOSSARY.md#species--tag-catalog) · treetracker-admin-client: [Capture Management](repos/treetracker-admin-client/GLOSSARY.md#capture-management) · treetracker-api: [Tagging](repos/treetracker-api/GLOSSARY.md#tagging)
-- **Theme object**: treetracker-web-map-client: [Authentication and Admin](repos/treetracker-web-map-client/GLOSSARY.md#authentication-and-admin)
 - **Tile (z/x/y)**: treetracker-tile-server: [Map Tile Serving](repos/treetracker-tile-server/GLOSSARY.md#map-tile-serving)
-- **Timeline (start and end date)**: treetracker-web-map-client: [Search and Discovery](repos/treetracker-web-map-client/GLOSSARY.md#search-and-discovery)
+- **Tile server**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
 - **Timeline builders (SQLCase1Timeline, SQLCase2Timeline, SQLCase3Timeline)**: treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection)
 - **Token**: Greenstand-Overview: [Token Economy (Greenstand Token)](repos/Greenstand-Overview/GLOSSARY.md#token-economy-greenstand-token) · treetracker-query-api: [Token & Transaction Ledger](repos/treetracker-query-api/GLOSSARY.md#token--transaction-ledger) · treetracker-wallet-api: [Token Query](repos/treetracker-wallet-api/GLOSSARY.md#token-query), [Token Transfer](repos/treetracker-wallet-api/GLOSSARY.md#token-transfer) · treetracker-wallet-app: [Wallet Management](repos/treetracker-wallet-app/GLOSSARY.md#wallet-management) · treetracker-web-map-client: [Entity Profiles](repos/treetracker-web-map-client/GLOSSARY.md#entity-profiles)
 - **Token amount**: treetracker-wallet-admin-client: [Token Transfers](repos/treetracker-wallet-admin-client/GLOSSARY.md#token-transfers)
@@ -390,3 +393,5 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **wallet_registration**: treetracker-android: [Data Sync & Upload](repos/treetracker-android/GLOSSARY.md#data-sync--upload) · treetracker-field-data: [Schema Migrations & Seed Data](repos/treetracker-field-data/GLOSSARY.md#schema-migrations--seed-data), [Wallet Registration](repos/treetracker-field-data/GLOSSARY.md#wallet-registration)
 - **wallet.token and wallet.wallet**: treetracker-tile-server: [Tree Query Selection](repos/treetracker-tile-server/GLOSSARY.md#tree-query-selection)
 - **Web hosting and CDN**: shared resources: [Web hosting and CDN](docs/shared-resources.md#web-hosting-and-cdn)
+- **Web map**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
+- **Web vital**: treetracker-web-map-client: [Admin and Site Settings](repos/treetracker-web-map-client/GLOSSARY.md#admin-and-site-settings)
