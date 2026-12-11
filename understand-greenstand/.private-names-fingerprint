@@ -1,3 +1,3 @@
 # SHA-256 of the sorted private-repo-name list (one name per line). It shows when the
 # CI list is stale, without revealing names. Update with: private-names.sh refresh
-4887602712bd5b7cf077ef537a4e964f63b234d5584d21e3bc3ba607ea72283e
+e98a09d2a6db00d573f33f313639bc2c24f9260900f8006f8621611fee52d0a3
