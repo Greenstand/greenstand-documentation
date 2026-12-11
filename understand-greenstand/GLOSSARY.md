@@ -213,6 +213,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 ## N
 
 - **Navbar link**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
+- **Nearest-tree arrow**: treetracker-web-map-client: [Map Exploration](repos/treetracker-web-map-client/GLOSSARY.md#map-exploration)
 - **Node network**: Greenstand-Overview: [Token Economy (Greenstand Token)](repos/Greenstand-Overview/GLOSSARY.md#token-economy-greenstand-token)
 - **node pool**: treetracker-infrastructure: [Cloud & Cluster Provisioning](repos/treetracker-infrastructure/GLOSSARY.md#cloud--cluster-provisioning)
 
@@ -257,6 +258,7 @@ Jump to: [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#
 - **pre-commit hook**: treetracker-infrastructure: [Platform Operations & CI](repos/treetracker-infrastructure/GLOSSARY.md#platform-operations--ci)
 - **prediction**: treetracker-airflow-dags: [Species Identification](repos/treetracker-airflow-dags/GLOSSARY.md#species-identification)
 - **Profile**: treetracker-android: [Grower Onboarding & Identity](repos/treetracker-android/GLOSSARY.md#grower-onboarding--identity)
+- **Profile text (about or mission text)**: treetracker-web-map-client: [Entity Profiles](repos/treetracker-web-map-client/GLOSSARY.md#entity-profiles)
 - **Prometheus Operator**: treetracker-infrastructure: [Observability & Alerting](repos/treetracker-infrastructure/GLOSSARY.md#observability--alerting)
 - **Promtail**: treetracker-infrastructure: [Observability & Alerting](repos/treetracker-infrastructure/GLOSSARY.md#observability--alerting)
 - **Pull request**: Greenstand-Overview: [Contributor Onboarding & Development Workflow](repos/Greenstand-Overview/GLOSSARY.md#contributor-onboarding--development-workflow)
