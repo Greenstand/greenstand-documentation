@@ -19,11 +19,11 @@ Keycloak/OIDC sign-in controls are in comments, so no user can sign in.
 
 ## Snapshot
 
-- **Source commit:** [`f2a9165`](https://github.com/Greenstand/treetracker-web-map-client/commit/f2a916571bdf86bf867154381c0485db483f31fb)
-- **Snapshot date:** 2026-11-28
-- **Files analyzed:** 410
-- **Graph:** 939 nodes, 2270 edges, 10 architecture layers, 15-step guided tour
-- **Domain graph:** 5 domains, 23 flows, 141 steps
+- **Source commit:** [`755d690`](https://github.com/Greenstand/treetracker-web-map-client/commit/755d6907eadce170279b8a6c0d612f14a2373193)
+- **Snapshot date:** 2026-12-11
+- **Files analyzed:** 420
+- **Graph:** 1057 nodes, 2339 edges, 10 architecture layers, 15-step guided tour
+- **Domain graph:** 5 domains, 23 flows, 127 steps
 - **Primary language:** JavaScript (Next.js / React)
 
 ## Contents
