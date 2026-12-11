@@ -19,7 +19,7 @@
       "repos": [
         {
           "name": "treetracker-api",
-          "description": "The core Treetracker API: captures, trees, grower accounts, and tags. Node.js, Express, PostgreSQL, RabbitMQ."
+          "description": "The core Treetracker API: captures, trees, grower accounts, and tags. Node.js, Express, PostgreSQL."
         },
         {
           "name": "treetracker-query-api",

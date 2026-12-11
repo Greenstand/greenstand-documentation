@@ -1,6 +1,6 @@
 {
   "checkedAt": {
-    "treetracker-api": "85258c8",
+    "treetracker-api": "f5d1063",
     "treetracker-query-api": "42897d6",
     "images-api": "9d761d1",
     "treetracker-wallet-api": "e95c15a",
@@ -38,7 +38,7 @@
          "path": "deployment/base/treetracker-admin-api-deployment.yaml", "lines": "28",
          "names": [{"kind": "image", "name": "greenstand/treetracker-admin-api"}]},
         {"repo": "treetracker-api", "use": "push", "label": "build workflow",
-         "path": ".github/workflows/treetracker-api-build-deploy-dev.yml", "lines": "104-114",
+         "path": ".github/workflows/treetracker-api-build-deploy-dev.yml", "lines": "97-107",
          "names": [{"kind": "secret", "name": "DOCKERHUB_USERNAME"}, {"kind": "secret", "name": "DOCKERHUB_TOKEN"}, {"kind": "image", "name": "greenstand/treetracker-api"}]},
         {"repo": "treetracker-api", "use": "pull", "label": "manifest",
          "path": "deployment/base/deployment.yaml", "lines": "28",
@@ -139,9 +139,6 @@
         {"repo": "treetracker-api", "use": "read", "label": "manifest",
          "path": "deployment/base/database-migration-connection-sealed-secret.yaml", "lines": "5",
          "names": [{"kind": "secret", "name": "database-migration-connection"}]},
-        {"repo": "treetracker-api", "use": "read", "label": "manifest",
-         "path": "deployment/base/rabbitmq-connection-sealed-secret.yaml", "lines": "5",
-         "names": [{"kind": "secret", "name": "rabbitmq-connection"}]},
         {"repo": "treetracker-field-data", "use": "read", "label": "manifest",
          "path": "deployment/base/database-connection-sealed-secret.yaml", "lines": "4",
          "names": [{"kind": "secret", "name": "database-connection"}]},
@@ -264,13 +261,7 @@
       "evidence": [
         {"repo": "treetracker-admin-api", "use": "publish", "label": "source file",
          "path": "src/messaging/config.js", "lines": "11-17",
-         "names": [{"kind": "queue", "name": "admin-verifications"}]},
-        {"repo": "treetracker-api", "use": "publish", "label": "source file",
-         "path": "server/infra/RabbitMQ/config/index.js", "lines": "2-30",
-         "names": [{"kind": "queue", "name": "capture-created"}, {"kind": "queue", "name": "tree-created"}]},
-        {"repo": "treetracker-api", "use": "consume", "label": "source file",
-         "path": "server/infra/RabbitMQ/config/index.js", "lines": "4-36",
-         "names": [{"kind": "queue", "name": "raw-capture-rejected"}]}
+         "names": [{"kind": "queue", "name": "admin-verifications"}]}
       ]
     },
     {
