@@ -3,161 +3,63 @@
   "project": {
     "name": "treetracker-api",
     "languages": [
+      "dockerfile",
       "javascript",
-      "sql"
+      "json",
+      "markdown",
+      "shell",
+      "sql",
+      "yaml"
     ],
     "frameworks": [
       "Express",
-      "Knex",
-      "Joi",
-      "Rascal/amqplib",
-      "Swagger"
+      "Mocha",
+      "Docker",
+      "GitHub Actions"
     ],
-    "description": "Greenstand TreeTracker API: manages the flow of field-collected tree plantings from grower-submitted captures through spatial matching into verified trees, with tagging, grower accounts, S3 image storage, and an asynchronous domain-event backbone over RabbitMQ.",
-    "analyzedAt": "2026-09-02T21:42:21.471896Z",
-    "gitCommitHash": "85258c8ee5f1cae66a3de3e7d8b3b37faf1ae35c"
+    "description": "Greenstand TreeTracker API: a Node.js/Express microservice exposing a REST API over PostgreSQL (Knex), with Joi validation and Swagger docs.",
+    "analyzedAt": "2026-12-11T23:07:54Z",
+    "gitCommitHash": "f5d10634e72390e737e959355f619bbfd5e4c07b"
   },
   "nodes": [
     {
       "id": "domain:capture-management",
       "type": "domain",
       "name": "Capture Management",
-      "summary": "Handles ingestion and lifecycle of captures, the field photos submitted when a grower plants a tree. Validates and persists capture records, then raises capture-created domain events for downstream matching and verification.",
+      "summary": "Handles the captures, the photo records that growers take in the field. It stores a new capture after the legacy admin API approves the legacy tree of the capture, lists and filters the captures, and changes the tree id or the status of a capture.",
       "tags": [
-        "captures",
+        "capture",
         "ingestion",
-        "field-data",
-        "validation"
+        "legacy-api",
+        "postgis"
       ],
       "complexity": "complex",
       "domainMeta": {
         "entities": [
           "Capture",
-          "CaptureTag",
-          "DomainEvent"
+          "Legacy tree",
+          "Session",
+          "Species",
+          "Organization",
+          "Capture tag"
         ],
         "businessRules": [
-          "A capture must pass Joi validation before persistence",
-          "Capture writes run inside a DB transaction",
-          "Creating a capture raises a capture-created domain event"
+          "The service stores a new capture only after the legacy admin API approves the legacy tree of the capture.",
+          "The `reference_id` of a capture is the id of its legacy tree.",
+          "The database allows one capture for each `reference_id`.",
+          "A capture request must have an `Authorization` header.",
+          "A capture request with a known capture id does not create a second capture.",
+          "A capture request for a deleted capture sets the capture status back to `active`.",
+          "The capture list does not show captures with the status `deleted`.",
+          "The service stores the age `over_two_years` as 2 and all other ages as 0.",
+          "Each capture write runs in one database transaction."
         ],
         "crossDomainInteractions": [
-          "Publishes capture-created events to Domain Events & Messaging",
-          "Feeds captures into Tree Management for potential-match resolution",
-          "Associates tags via Tagging"
-        ]
-      }
-    },
-    {
-      "id": "domain:tree-management",
-      "type": "domain",
-      "name": "Tree Management",
-      "summary": "Manages verified trees (matched plantings) including CRUD, spatial potential-match resolution between captures and trees via PostGIS, and legacy-tree approval against the legacy TreeTracker API.",
-      "tags": [
-        "trees",
-        "matching",
-        "postgis",
-        "verification"
-      ],
-      "complexity": "complex",
-      "domainMeta": {
-        "entities": [
-          "Tree",
-          "TreeTag"
-        ],
-        "businessRules": [
-          "Potential matches resolve captures to trees using spatial (PostGIS) queries",
-          "Tree creation raises a tree-created domain event",
-          "Legacy trees are approved through an authenticated external API call"
-        ],
-        "crossDomainInteractions": [
-          "Consumes captures from Capture Management for matching",
-          "Publishes tree-created events to Domain Events & Messaging",
-          "Associates tags via Tagging"
-        ]
-      }
-    },
-    {
-      "id": "domain:grower-account-management",
-      "type": "domain",
-      "name": "Grower Account Management",
-      "summary": "Manages grower accounts, the people who plant and photograph trees, including list, create, update, and upsert operations. Also handles grower profile images stored in S3 object storage.",
-      "tags": [
-        "growers",
-        "accounts",
-        "profiles",
-        "image-upload"
-      ],
-      "complexity": "moderate",
-      "domainMeta": {
-        "entities": [
-          "GrowerAccount",
-          "GrowerAccountImage"
-        ],
-        "businessRules": [
-          "Grower accounts support idempotent upsert",
-          "Grower images are stored in S3, not the database",
-          "Image upload and record persistence are transactional with rollback and temp-file cleanup on failure"
-        ],
-        "crossDomainInteractions": [
-          "Grower accounts are the actors that submit captures in Capture Management"
-        ]
-      }
-    },
-    {
-      "id": "domain:tagging",
-      "type": "domain",
-      "name": "Tagging",
-      "summary": "Maintains the shared tag vocabulary and associates tags with both captures and trees. Provides tag CRUD and the association endpoints used to classify field data.",
-      "tags": [
-        "tags",
-        "classification",
-        "associations",
-        "metadata"
-      ],
-      "complexity": "moderate",
-      "domainMeta": {
-        "entities": [
-          "Tag",
-          "CaptureTag",
-          "TreeTag"
-        ],
-        "businessRules": [
-          "Tags are shared across captures and trees",
-          "A tag association links exactly one tag to one capture or tree"
-        ],
-        "crossDomainInteractions": [
-          "Classifies captures owned by Capture Management",
-          "Classifies trees owned by Tree Management"
-        ]
-      }
-    },
-    {
-      "id": "domain:domain-events-messaging",
-      "type": "domain",
-      "name": "Domain Events & Messaging",
-      "summary": "Owns the asynchronous domain event backbone: an event store plus a RabbitMQ (rascal) broker that publishes and subscribes to domain events such as capture-created, tree-created, and raw-capture rejection. Dispatches consumed messages to registered handlers.",
-      "tags": [
-        "events",
-        "messaging",
-        "rabbitmq",
-        "rascal",
-        "async"
-      ],
-      "complexity": "complex",
-      "domainMeta": {
-        "entities": [
-          "DomainEvent"
-        ],
-        "businessRules": [
-          "Domain events are persisted before publication and marked sent on publish",
-          "Consumed messages are dispatched to a registered handler within a DB session",
-          "Rejected raw captures produce a rejection event"
-        ],
-        "crossDomainInteractions": [
-          "Receives capture-created events from Capture Management",
-          "Receives tree-created events from Tree Management",
-          "Applies consumed events back as capture updates in Capture Management"
+          "Each capture holds the id of the grower account of its grower.",
+          "A capture update with a tree id makes the capture the latest capture of that tree.",
+          "Tree registration and tree update write the tree id into a capture.",
+          "The capture list shows the names of the tags of each capture.",
+          "The organization filter of the capture list reads the legacy `planter` row of the grower account."
         ]
       }
     },
@@ -165,12 +67,12 @@
       "id": "flow:capture-ingestion",
       "type": "flow",
       "name": "Capture Ingestion",
-      "summary": "Validates and persists a new capture, then raises and publishes a capture-created domain event within a transaction.",
+      "summary": "Stores a new capture from the field. The service first approves the legacy tree of the capture through the legacy admin API. Then it creates the capture in one transaction, or returns the existing capture with the same id.",
       "tags": [
-        "captures",
-        "create",
-        "transaction",
-        "events"
+        "capture",
+        "ingestion",
+        "legacy-api",
+        "http"
       ],
       "complexity": "complex",
       "domainMeta": {
@@ -179,329 +81,910 @@
       }
     },
     {
-      "id": "step:capture-ingestion:validate-payload",
+      "id": "step:capture-ingestion:validate-capture-payload",
       "type": "step",
-      "name": "Validate capture payload",
-      "summary": "Validate the request body against the capture Joi create schema.",
+      "name": "Validate the capture payload",
+      "summary": "Joi checks the capture body and rejects unknown keys. The capture id, session id, grower account id, and device configuration id must be UUIDs. The image URL, latitude, longitude, GPS accuracy, reference id, and capture time (`captured_at`) are required. A failed check returns HTTP 422.",
       "tags": [
         "validation",
         "joi"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/captureHandler/schemas.js"
+      "filePath": "server/handlers/captureHandler/schemas.js",
+      "lineRange": [
+        3,
+        33
+      ]
     },
     {
-      "id": "step:capture-ingestion:open-transaction",
+      "id": "step:capture-ingestion:check-authorization-and-species",
       "type": "step",
-      "name": "Open DB transaction",
-      "summary": "Open a database Session and begin a transaction for the write.",
+      "name": "Check the authorization header and the species id",
+      "summary": "The handler rejects the request with HTTP 422 when the `Authorization` header is missing. It also rejects a request that has the legacy integer species id (`species_id_int`) without the species UUID (`species_id`).",
       "tags": [
-        "transaction",
-        "session"
+        "validation",
+        "legacy-api"
       ],
       "complexity": "simple",
-      "filePath": "server/services/CaptureService.js"
+      "filePath": "server/handlers/captureHandler/index.js",
+      "lineRange": [
+        51,
+        59
+      ]
     },
     {
-      "id": "step:capture-ingestion:persist-capture",
+      "id": "step:capture-ingestion:approve-legacy-tree",
       "type": "step",
-      "name": "Persist capture record",
-      "summary": "Create the capture record through the Capture model and repository.",
+      "name": "Approve the legacy tree",
+      "summary": "Before any database work, the service sends a PATCH request for the legacy tree to the legacy admin API at `TREETRACKER_LEGACY_API_URL`. The path is `/api/organization/<id>/trees/<reference_id>` when the legacy organization id is set, else `/api/trees/<reference_id>`. The body sets `approved` and `active` to true and adds the morphology, age, approval tag, and legacy species id when they are set. The request uses the `Authorization` header of the capture request. A failed call throws an error, so the service stores no capture.",
       "tags": [
-        "persistence",
-        "captures"
+        "legacy-api",
+        "axios",
+        "approval"
       ],
       "complexity": "moderate",
-      "filePath": "server/models/Capture.js"
+      "filePath": "server/services/LegacyAPIService.js",
+      "lineRange": [
+        9,
+        37
+      ]
     },
     {
-      "id": "step:capture-ingestion:raise-event",
+      "id": "step:capture-ingestion:prepare-capture",
       "type": "step",
-      "name": "Raise capture-created event",
-      "summary": "Emit a capture-created domain event and persist it to the event store.",
+      "name": "Prepare the capture and open a transaction",
+      "summary": "The service removes the legacy species id, the approval tag, the `Authorization` header, and the legacy organization id from the capture. It stores the age `over_two_years` as 2 and all other ages as 0. Then it opens one database transaction and calls the capture model.",
       "tags": [
-        "events",
-        "domain-event"
+        "transaction",
+        "mapping"
+      ],
+      "complexity": "simple",
+      "filePath": "server/services/CaptureService.js",
+      "lineRange": [
+        38,
+        48
+      ]
+    },
+    {
+      "id": "step:capture-ingestion:build-capture-location",
+      "type": "step",
+      "name": "Build the capture location",
+      "summary": "The model builds a PostGIS point (SRID 4326) from the longitude and the latitude. It stores the point in both the geometric and the geographic location columns. It wraps the attributes in an `entries` object and sets the creation and update times.",
+      "tags": [
+        "postgis",
+        "location"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Capture.js",
+      "lineRange": [
+        137,
+        149
+      ]
+    },
+    {
+      "id": "step:capture-ingestion:return-or-reactivate-existing",
+      "type": "step",
+      "name": "Return or reactivate an existing capture",
+      "summary": "The model looks up the capture id. When the capture exists with the status `deleted`, the model sets the status to `active` and returns the capture with HTTP 200. When the capture exists with another status, the model returns it with HTTP 200 and changes nothing.",
+      "tags": [
+        "idempotency",
+        "status"
       ],
       "complexity": "moderate",
-      "filePath": "server/models/DomainEvent.js"
+      "filePath": "server/models/Capture.js",
+      "lineRange": [
+        151,
+        164
+      ]
     },
     {
-      "id": "step:capture-ingestion:publish-event",
+      "id": "step:capture-ingestion:insert-capture",
       "type": "step",
-      "name": "Publish event to queue",
-      "summary": "Publish the capture-created event to RabbitMQ and mark it sent.",
+      "name": "Insert the new capture",
+      "summary": "The model inserts the new capture row and returns it with HTTP 201. The database gives the new capture the status `active`.",
       "tags": [
-        "messaging",
-        "rabbitmq"
+        "persistence"
       ],
-      "complexity": "moderate",
-      "filePath": "server/services/QueueService.js"
+      "complexity": "simple",
+      "filePath": "server/models/Capture.js",
+      "lineRange": [
+        166,
+        167
+      ]
     },
     {
-      "id": "step:capture-ingestion:commit",
+      "id": "step:capture-ingestion:commit-or-roll-back",
       "type": "step",
-      "name": "Commit transaction",
-      "summary": "Commit the transaction, or roll back on failure.",
+      "name": "Commit or roll back the transaction",
+      "summary": "The service commits the transaction and returns the capture and the HTTP status. On an error, it rolls back an open transaction and passes the error on.",
       "tags": [
         "transaction"
       ],
       "complexity": "simple",
-      "filePath": "server/services/CaptureService.js"
+      "filePath": "server/services/CaptureService.js",
+      "lineRange": [
+        50,
+        58
+      ]
     },
     {
       "id": "flow:capture-query",
       "type": "flow",
       "name": "Capture Query",
-      "summary": "Lists captures with filtering, pagination, and next/prev navigation links.",
+      "summary": "Lists the captures with filters, sorting, and paging. It returns the captures with next and prev links and the total count.",
       "tags": [
-        "captures",
-        "read",
-        "pagination"
+        "capture",
+        "query",
+        "pagination",
+        "http"
       ],
-      "complexity": "moderate",
+      "complexity": "complex",
       "domainMeta": {
         "entryPoint": "GET /captures",
         "entryType": "http"
       }
     },
     {
-      "id": "step:capture-query:parse-filters",
+      "id": "step:capture-query:validate-query-filters",
       "type": "step",
-      "name": "Parse filters and paging",
-      "summary": "Extract filter, limit, and offset options from the query string.",
+      "name": "Validate the query filters",
+      "summary": "Joi checks the capture filters: reference id, tree id, tree association, organization ids, capture date range, grower account id, species id, sort field and order, paging, and the two matching parameters. The handler then uses the raw query values, not the Joi result.",
       "tags": [
-        "query",
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/captureHandler/schemas.js",
+      "lineRange": [
+        35,
+        50
+      ]
+    },
+    {
+      "id": "step:capture-query:split-paging",
+      "type": "step",
+      "name": "Split the paging from the filters",
+      "summary": "The helper removes `limit` and `offset` from the filter. The default page is 100 captures from offset 0.",
+      "tags": [
         "pagination"
       ],
       "complexity": "simple",
-      "filePath": "server/utils/helper.js"
+      "filePath": "server/utils/helper.js",
+      "lineRange": [
+        32,
+        44
+      ]
     },
     {
-      "id": "step:capture-query:query-captures",
+      "id": "step:capture-query:build-filter-criteria",
       "type": "step",
-      "name": "Query captures",
-      "summary": "Run the filtered capture query through the repository.",
+      "name": "Build the filter criteria",
+      "summary": "The model keeps the filter values that are set. It turns `tree_associated` into a `tree_id IS NOT NULL` or a `tree_id IS NULL` condition. The default sort order is descending.",
       "tags": [
-        "captures",
-        "read"
+        "filter"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Capture.js",
+      "lineRange": [
+        56,
+        105
+      ]
+    },
+    {
+      "id": "step:capture-query:apply-capture-filters",
+      "type": "step",
+      "name": "Apply the capture filters",
+      "summary": "The repository always leaves out captures with the status `deleted`. An organization filter keeps a capture when its planting organization is in the list, or when the legacy `planter` row of its grower account belongs to an organization in the list. A matching parameter keeps only the captures in the `capture_tree_match` materialized view. The values of the two matching parameters are not used. The date filters cover whole days.",
+      "tags": [
+        "filter",
+        "sql",
+        "matching"
+      ],
+      "complexity": "complex",
+      "filePath": "server/repositories/CaptureRepository.js",
+      "lineRange": [
+        10,
+        84
+      ]
+    },
+    {
+      "id": "step:capture-query:select-captures-with-tags",
+      "type": "step",
+      "name": "Select a page of captures with tag names",
+      "summary": "The repository selects the capture fields and the names of the tags of each capture. The tag join does not check the status of the capture tag. The repository sorts by `created_at` or `captured_at` and applies the limit and the offset.",
+      "tags": [
+        "query",
+        "tag"
       ],
       "complexity": "moderate",
-      "filePath": "server/repositories/CaptureRepository.js"
+      "filePath": "server/repositories/CaptureRepository.js",
+      "lineRange": [
+        86,
+        140
+      ]
     },
     {
-      "id": "step:capture-query:count-total",
+      "id": "step:capture-query:shape-capture-response",
       "type": "step",
-      "name": "Count total",
-      "summary": "Count total matching captures for pagination metadata.",
+      "name": "Shape the capture response",
+      "summary": "The model turns each row into a frozen capture object. The object holds the tag names as `tags` and a `tree_associated` flag.",
       "tags": [
-        "pagination",
+        "mapping"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Capture.js",
+      "lineRange": [
+        107,
+        118
+      ]
+    },
+    {
+      "id": "step:capture-query:count-captures",
+      "type": "step",
+      "name": "Count the matching captures",
+      "summary": "The repository counts the captures with the same filter conditions.",
+      "tags": [
+        "query",
         "count"
       ],
       "complexity": "simple",
-      "filePath": "server/repositories/CaptureRepository.js"
+      "filePath": "server/repositories/CaptureRepository.js",
+      "lineRange": [
+        142,
+        151
+      ]
     },
     {
-      "id": "step:capture-query:build-links",
+      "id": "step:capture-query:build-page-links",
       "type": "step",
-      "name": "Build next/prev links",
-      "summary": "Build next and prev pagination URLs and return the response.",
+      "name": "Build the page links",
+      "summary": "The handler builds the `next` and `prev` URLs with the page helper from the count, the limit, and the offset. It returns the captures, the links, and the query with the count.",
       "tags": [
-        "pagination",
-        "response"
+        "pagination"
       ],
       "complexity": "simple",
-      "filePath": "server/utils/helper.js"
+      "filePath": "server/handlers/captureHandler/index.js",
+      "lineRange": [
+        29,
+        43
+      ]
+    },
+    {
+      "id": "flow:capture-update",
+      "type": "flow",
+      "name": "Capture Update",
+      "summary": "Changes the tree id or the status of one capture. When the update sets a tree id, the tree gets this capture as its latest capture.",
+      "tags": [
+        "capture",
+        "tree",
+        "http"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "PATCH /captures/:capture_id",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:capture-update:validate-capture-update",
+      "type": "step",
+      "name": "Validate the capture update",
+      "summary": "Joi accepts only `tree_id` and `status` in the body. Both are free strings in the schema. The database status type accepts only `active` and `deleted`. The capture id in the path must be a UUID.",
+      "tags": [
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/captureHandler/schemas.js",
+      "lineRange": [
+        52,
+        59
+      ]
+    },
+    {
+      "id": "step:capture-update:run-update-transaction",
+      "type": "step",
+      "name": "Run the update in one transaction",
+      "summary": "The service opens one database transaction, calls the capture model, and commits. On an error, it rolls back the transaction and passes the error on.",
+      "tags": [
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "server/services/CaptureService.js",
+      "lineRange": [
+        61,
+        74
+      ]
+    },
+    {
+      "id": "step:capture-update:set-latest-capture-of-tree",
+      "type": "step",
+      "name": "Set the latest capture of the tree",
+      "summary": "When the body has a tree id, the model sets the latest capture id of that tree to this capture.",
+      "tags": [
+        "tree",
+        "link"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Capture.js",
+      "lineRange": [
+        171,
+        178
+      ]
+    },
+    {
+      "id": "step:capture-update:update-capture",
+      "type": "step",
+      "name": "Update the capture",
+      "summary": "The model writes the new tree id or status and the update time to the capture. It returns the changed capture.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Capture.js",
+      "lineRange": [
+        180,
+        185
+      ]
+    },
+    {
+      "id": "domain:tree-management",
+      "type": "domain",
+      "name": "Tree Management",
+      "summary": "Handles the trees, the verified trees that captures match to. It registers a tree from its latest capture, changes and lists trees, and finds the trees near a capture as potential matches. It also holds the seed tool that makes test captures and trees for the matching tool.",
+      "tags": [
+        "tree",
+        "matching",
+        "postgis"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entities": [
+          "Tree",
+          "Tree tag",
+          "Potential match",
+          "Capture",
+          "Species"
+        ],
+        "businessRules": [
+          "Each tree has one latest capture.",
+          "Tree registration writes the tree id into the latest capture.",
+          "A tree registration with a known tree id returns the existing tree and changes nothing.",
+          "A potential match is a tree within 6 metres of the capture location.",
+          "The potential matches do not include the tree of the capture.",
+          "The tree list shows only trees with the status `active`.",
+          "The tree schema accepts a latitude from 0 to 90 and a longitude from 0 to 180.",
+          "The `capture_tree_match` materialized view lists each capture that has a tree within 6 metres.",
+          "In that view, the capture time must be more than 30 days after the creation time of the tree.",
+          "The service does not refresh the `capture_tree_match` view."
+        ],
+        "crossDomainInteractions": [
+          "Tree registration and tree update write the tree id into a capture.",
+          "Potential matching reads the location of the capture and the captures of each nearby tree.",
+          "The seed tool inserts test captures and links them to test trees.",
+          "Tree tags link tags to trees."
+        ]
+      }
     },
     {
       "id": "flow:tree-registration",
       "type": "flow",
       "name": "Tree Registration",
-      "summary": "Validates and creates a tree, then publishes a tree-created domain event.",
+      "summary": "Creates a tree from its latest capture in one transaction and writes the tree id into that capture. A known tree id returns the existing tree.",
       "tags": [
-        "trees",
-        "create",
-        "events"
+        "tree",
+        "capture",
+        "postgis",
+        "http"
       ],
-      "complexity": "complex",
+      "complexity": "moderate",
       "domainMeta": {
         "entryPoint": "POST /trees",
         "entryType": "http"
       }
     },
     {
-      "id": "step:tree-registration:validate-payload",
+      "id": "step:tree-registration:validate-tree-payload",
       "type": "step",
-      "name": "Validate tree payload",
-      "summary": "Validate the request body against the tree Joi schema.",
+      "name": "Validate the tree payload",
+      "summary": "Joi requires the tree id, the latest capture id, the image URL, the latitude, the longitude, and the GPS accuracy. The species id, morphology, age, and attributes are optional. The schema accepts a latitude from 0 to 90 and a longitude from 0 to 180.",
       "tags": [
         "validation",
         "joi"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/treeHandler/schemas.js"
+      "filePath": "server/handlers/treeHandler/schemas.js",
+      "lineRange": [
+        3,
+        22
+      ]
     },
     {
       "id": "step:tree-registration:open-transaction",
       "type": "step",
-      "name": "Open DB transaction",
-      "summary": "Open a Session and begin a transaction for the tree write.",
+      "name": "Open a transaction",
+      "summary": "The service opens one database transaction and calls the tree model.",
       "tags": [
         "transaction"
       ],
       "complexity": "simple",
-      "filePath": "server/services/TreeService.js"
+      "filePath": "server/services/TreeService.js",
+      "lineRange": [
+        22,
+        25
+      ]
     },
     {
-      "id": "step:tree-registration:persist-tree",
+      "id": "step:tree-registration:build-tree-location",
       "type": "step",
-      "name": "Persist tree record",
-      "summary": "Create the tree record through the Tree model and repository.",
+      "name": "Build the tree location",
+      "summary": "The model builds a PostGIS point (SRID 4326) from the longitude and the latitude for both location columns. It wraps the attributes in an `entries` object and sets the creation and update times.",
       "tags": [
-        "persistence",
-        "trees"
+        "postgis",
+        "location"
       ],
-      "complexity": "moderate",
-      "filePath": "server/models/tree.js"
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        66,
+        79
+      ]
     },
     {
-      "id": "step:tree-registration:publish-event",
+      "id": "step:tree-registration:return-existing-tree",
       "type": "step",
-      "name": "Publish tree-created event",
-      "summary": "Publish a tree-created domain event to RabbitMQ.",
+      "name": "Return an existing tree",
+      "summary": "When a tree with the same id exists, the model returns it with HTTP 200 and changes nothing.",
       "tags": [
-        "messaging",
-        "events"
+        "idempotency"
       ],
-      "complexity": "moderate",
-      "filePath": "server/services/QueueService.js"
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        80,
+        86
+      ]
     },
     {
-      "id": "step:tree-registration:commit",
+      "id": "step:tree-registration:insert-tree",
       "type": "step",
-      "name": "Commit transaction",
-      "summary": "Commit the transaction, or roll back on failure.",
+      "name": "Insert the new tree",
+      "summary": "The model inserts the new tree row. The database gives the new tree the status `active`.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        88,
+        90
+      ]
+    },
+    {
+      "id": "step:tree-registration:link-latest-capture",
+      "type": "step",
+      "name": "Link the latest capture to the tree",
+      "summary": "The model writes the new tree id into the latest capture. It returns the tree with HTTP 201.",
+      "tags": [
+        "capture",
+        "link"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        92,
+        103
+      ]
+    },
+    {
+      "id": "step:tree-registration:commit-or-roll-back",
+      "type": "step",
+      "name": "Commit or roll back the transaction",
+      "summary": "The service commits the transaction and returns the tree and the HTTP status. On an error, it rolls back an open transaction and passes the error on.",
       "tags": [
         "transaction"
       ],
       "complexity": "simple",
-      "filePath": "server/services/TreeService.js"
+      "filePath": "server/services/TreeService.js",
+      "lineRange": [
+        27,
+        35
+      ]
+    },
+    {
+      "id": "flow:tree-update",
+      "type": "flow",
+      "name": "Tree Update",
+      "summary": "Changes the fields or the status of one tree. A new latest capture gets the tree id of the tree.",
+      "tags": [
+        "tree",
+        "capture",
+        "http"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "PATCH /trees/:tree_id",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:tree-update:validate-tree-update",
+      "type": "step",
+      "name": "Validate the tree update",
+      "summary": "Joi accepts the latest capture id, the image URL, the species id, the morphology, the age, and a status of `active` or `deleted`. The tree id in the path must be a UUID.",
+      "tags": [
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/treeHandler/schemas.js",
+      "lineRange": [
+        24,
+        35
+      ]
+    },
+    {
+      "id": "step:tree-update:run-update-transaction",
+      "type": "step",
+      "name": "Run the update in one transaction",
+      "summary": "The service opens one database transaction, calls the tree model, and commits. On an error, it rolls back the transaction and passes the error on.",
+      "tags": [
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "server/services/TreeService.js",
+      "lineRange": [
+        38,
+        50
+      ]
+    },
+    {
+      "id": "step:tree-update:link-new-latest-capture",
+      "type": "step",
+      "name": "Link the new latest capture",
+      "summary": "When the body has a latest capture id, the model writes the tree id into that capture.",
+      "tags": [
+        "capture",
+        "link"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        107,
+        115
+      ]
+    },
+    {
+      "id": "step:tree-update:update-tree",
+      "type": "step",
+      "name": "Update the tree",
+      "summary": "The model writes the changed fields and the update time to the tree. It returns the changed tree.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        117,
+        122
+      ]
+    },
+    {
+      "id": "flow:tree-query",
+      "type": "flow",
+      "name": "Tree Query",
+      "summary": "Lists the active trees with paging. It returns the trees with next and prev links and the total count.",
+      "tags": [
+        "tree",
+        "query",
+        "pagination",
+        "http"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:tree-query:validate-paging",
+      "type": "step",
+      "name": "Validate the paging",
+      "summary": "Joi accepts only `limit` and `offset` in the query.",
+      "tags": [
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/treeHandler/schemas.js",
+      "lineRange": [
+        54,
+        57
+      ]
+    },
+    {
+      "id": "step:tree-query:select-active-trees",
+      "type": "step",
+      "name": "Select a page of active trees",
+      "summary": "The model selects a page of trees with the status `active`. The default page is 100 trees from offset 0.",
+      "tags": [
+        "query"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        48,
+        54
+      ]
+    },
+    {
+      "id": "step:tree-query:count-active-trees",
+      "type": "step",
+      "name": "Count the active trees",
+      "summary": "The model counts the trees with the status `active`.",
+      "tags": [
+        "query",
+        "count"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        56,
+        58
+      ]
+    },
+    {
+      "id": "step:tree-query:build-page-links",
+      "type": "step",
+      "name": "Build the page links",
+      "summary": "The handler builds the `next` and `prev` links. It returns the trees, the links, and the query with the count.",
+      "tags": [
+        "pagination"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/treeHandler/index.js",
+      "lineRange": [
+        30,
+        44
+      ]
     },
     {
       "id": "flow:capture-tree-matching",
       "type": "flow",
       "name": "Capture-to-Tree Matching",
-      "summary": "Resolves potential matching trees for a given capture using spatial PostGIS queries.",
+      "summary": "Finds the trees within 6 metres of a capture as potential matches. It returns each tree with its captures.",
       "tags": [
         "matching",
         "postgis",
-        "spatial",
-        "trees"
+        "tree",
+        "capture",
+        "http"
       ],
-      "complexity": "complex",
+      "complexity": "moderate",
       "domainMeta": {
         "entryPoint": "GET /trees/potential_matches",
         "entryType": "http"
       }
     },
     {
-      "id": "step:capture-tree-matching:validate-capture",
+      "id": "step:capture-tree-matching:validate-capture-id",
       "type": "step",
-      "name": "Validate capture reference",
-      "summary": "Validate the capture id and match query parameters.",
+      "name": "Validate the capture id",
+      "summary": "Joi requires the `capture_id` query parameter as a UUID and rejects other parameters.",
       "tags": [
-        "validation"
+        "validation",
+        "joi"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/treeHandler/index.js"
+      "filePath": "server/handlers/treeHandler/schemas.js",
+      "lineRange": [
+        37,
+        39
+      ]
     },
     {
-      "id": "step:capture-tree-matching:spatial-query",
+      "id": "step:capture-tree-matching:set-match-distance",
       "type": "step",
-      "name": "Run spatial match query",
-      "summary": "Run the PostGIS potential-match query against nearby trees.",
+      "name": "Set the match distance",
+      "summary": "The model sets the match distance to 6 metres and asks the tree repository for the trees near the capture.",
       "tags": [
-        "postgis",
-        "spatial",
         "matching"
       ],
-      "complexity": "complex",
-      "filePath": "server/repositories/TreeRepository.js"
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        125,
+        131
+      ]
     },
     {
-      "id": "step:capture-tree-matching:shape-results",
+      "id": "step:capture-tree-matching:find-nearby-trees",
       "type": "step",
-      "name": "Shape match results",
-      "summary": "Shape the matched trees into the response format.",
+      "name": "Find the trees near the capture",
+      "summary": "The repository returns each tree whose geographic location is within the distance of the capture location (`ST_DWithin`). It leaves out the tree that the capture already belongs to. The query does not check the status of the tree.",
       "tags": [
-        "response",
+        "postgis",
+        "sql",
         "matching"
       ],
       "complexity": "moderate",
-      "filePath": "server/models/tree.js"
+      "filePath": "server/repositories/TreeRepository.js",
+      "lineRange": [
+        10,
+        39
+      ]
     },
     {
-      "id": "flow:legacy-tree-approval",
-      "type": "flow",
-      "name": "Legacy Tree Approval",
-      "summary": "Approves a legacy tree by issuing an authenticated PATCH to the legacy TreeTracker API.",
+      "id": "step:capture-tree-matching:add-tree-captures",
+      "type": "step",
+      "name": "Add the captures of each tree",
+      "summary": "For each nearby tree, the model adds the captures of that tree. The list leaves out captures with the status `deleted`.",
       "tags": [
-        "legacy",
-        "integration",
-        "approval"
+        "capture"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/tree.js",
+      "lineRange": [
+        133,
+        142
+      ]
+    },
+    {
+      "id": "step:capture-tree-matching:return-potential-matches",
+      "type": "step",
+      "name": "Return the potential matches",
+      "summary": "The handler returns the trees as `matches` with HTTP 200.",
+      "tags": [
+        "response"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/treeHandler/index.js",
+      "lineRange": [
+        64,
+        67
+      ]
+    },
+    {
+      "id": "flow:matching-test-data-seeding",
+      "type": "flow",
+      "name": "Matching Test Data Seeding",
+      "summary": "Creates test captures and trees for the tests of the matching tool. The \"Test Tool for Dev Env\" workflow (`test-tool.yml`) and the \"Test Tool for Test Env\" workflow (`test-tool-test-env.yml`) start on `workflow_dispatch` with a `command` input. They run `npm run seed-cli -- <command>` with `kubectl exec` in the `treetracker-api` deployment. The `seed-cli` npm script sets `NODE_ENV=test`.",
+      "tags": [
+        "seed",
+        "cli",
+        "test-data",
+        "matching"
       ],
       "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "event/service",
-        "entryType": "event"
+        "entryPoint": "npm run seed-cli -- create-capture | create-tree",
+        "entryType": "cli"
       }
     },
     {
-      "id": "step:legacy-tree-approval:build-payload",
+      "id": "step:matching-test-data-seeding:parse-seed-command",
       "type": "step",
-      "name": "Build approval payload",
-      "summary": "Build the organization approval payload for the legacy tree.",
+      "name": "Parse the seed command",
+      "summary": "The seed CLI (Commander) has two commands. `create-capture` needs a date, an organization id, a latitude, a longitude, and a grower account id. `create-tree` needs a capture id.",
       "tags": [
+        "cli"
+      ],
+      "complexity": "simple",
+      "filePath": "database/seed-cli.js",
+      "lineRange": [
+        27,
+        62
+      ]
+    },
+    {
+      "id": "step:matching-test-data-seeding:insert-test-capture",
+      "type": "step",
+      "name": "Insert a test capture",
+      "summary": "`create-capture` copies the first capture of `20220210-Captures.json`. It sets the given date as the creation and capture time, the given organization as the planting organization, the given location and grower account, and new session and device configuration ids. The copy keeps the `reference_id` of the fixture.",
+      "tags": [
+        "capture",
+        "postgis"
+      ],
+      "complexity": "simple",
+      "filePath": "database/seeds/cli/seed.js",
+      "lineRange": [
+        7,
+        34
+      ]
+    },
+    {
+      "id": "step:matching-test-data-seeding:read-source-capture",
+      "type": "step",
+      "name": "Read the capture for the tree",
+      "summary": "`create-tree` reads the capture with the given id. It stops with an error when the capture does not exist.",
+      "tags": [
+        "capture"
+      ],
+      "complexity": "simple",
+      "filePath": "database/seeds/cli/seed.js",
+      "lineRange": [
+        36,
+        44
+      ]
+    },
+    {
+      "id": "step:matching-test-data-seeding:insert-test-tree",
+      "type": "step",
+      "name": "Insert a tree from the capture",
+      "summary": "The tool inserts a tree with the image, location, GPS accuracy, morphology, and age of the capture. The capture becomes the latest capture of the tree.",
+      "tags": [
+        "tree"
+      ],
+      "complexity": "simple",
+      "filePath": "database/seeds/cli/seed.js",
+      "lineRange": [
+        46,
+        61
+      ]
+    },
+    {
+      "id": "step:matching-test-data-seeding:link-capture-to-tree",
+      "type": "step",
+      "name": "Link the capture to the tree",
+      "summary": "The tool writes the id of the new tree into the capture.",
+      "tags": [
+        "capture",
+        "link"
+      ],
+      "complexity": "simple",
+      "filePath": "database/seeds/cli/seed.js",
+      "lineRange": [
+        62,
+        67
+      ]
+    },
+    {
+      "id": "domain:grower-account-management",
+      "type": "domain",
+      "name": "Grower Account Management",
+      "summary": "Handles the grower accounts of the growers, the people who plant the trees and take the captures. It registers and upserts grower accounts by wallet, links each new grower account to a row of the legacy `planter` table, lists grower accounts with their organizations and images, and stores grower account images in S3.",
+      "tags": [
+        "grower-account",
         "legacy",
-        "payload"
+        "s3"
       ],
-      "complexity": "simple",
-      "filePath": "server/services/LegacyAPIService.js"
+      "complexity": "complex",
+      "domainMeta": {
+        "entities": [
+          "Grower account",
+          "Grower account image",
+          "Grower",
+          "Wallet",
+          "Organization"
+        ],
+        "businessRules": [
+          "The wallet identifies a grower account.",
+          "The database allows one grower account for each wallet.",
+          "A grower account request must have a phone or an email.",
+          "The legacy `planter` table holds growers.",
+          "Each new grower account links to one `planter` row.",
+          "The `reference_id` of a grower account is the id of its `planter` row.",
+          "A grower account can belong to many organizations through the `grower_account_org` table.",
+          "The grower account list shows only active grower accounts and active images.",
+          "S3 stores the grower account images.",
+          "The `grower_account_image` table stores the image URLs.",
+          "A PATCH request can set the status of a grower account to `active` or `deleted`."
+        ],
+        "crossDomainInteractions": [
+          "Each capture holds the id of the grower account of its grower.",
+          "The capture list filters by organization through the grower account and its `planter` row."
+        ]
+      }
     },
     {
-      "id": "step:legacy-tree-approval:authenticate",
-      "type": "step",
-      "name": "Authenticate request",
-      "summary": "Attach authentication for the legacy API call.",
-      "tags": [
-        "auth",
-        "integration"
-      ],
-      "complexity": "simple",
-      "filePath": "server/services/LegacyAPIService.js"
-    },
-    {
-      "id": "step:legacy-tree-approval:send-patch",
-      "type": "step",
-      "name": "Send approval PATCH",
-      "summary": "Issue the authenticated axios PATCH to approve the legacy tree.",
-      "tags": [
-        "http-client",
-        "legacy"
-      ],
-      "complexity": "moderate",
-      "filePath": "server/services/LegacyAPIService.js"
-    },
-    {
-      "id": "flow:grower-account-upsert",
+      "id": "flow:grower-account-registration",
       "type": "flow",
-      "name": "Grower Account Upsert",
-      "summary": "Creates or updates a grower account idempotently.",
+      "name": "Grower Account Registration",
+      "summary": "Creates a grower account for a wallet in one transaction and links it to a row of the legacy `planter` table. A known wallet returns the existing grower account.",
       "tags": [
-        "growers",
-        "upsert",
-        "create",
-        "update"
+        "grower-account",
+        "legacy",
+        "http"
       ],
       "complexity": "moderate",
       "domainMeta": {
@@ -510,124 +993,587 @@
       }
     },
     {
-      "id": "step:grower-account-upsert:validate-payload",
+      "id": "step:grower-account-registration:validate-grower-payload",
       "type": "step",
-      "name": "Validate grower payload",
-      "summary": "Validate the grower account request body against the Joi schema.",
+      "name": "Validate the grower account payload",
+      "summary": "Joi requires the wallet, the first name, the last name, the latitude, the longitude, the image URL, and the first registration time. The `about` text has at most 200 characters. The gender is `male`, `female`, `neutral`, or null.",
       "tags": [
         "validation",
         "joi"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/growerAccountHandler/schemas.js"
+      "filePath": "server/handlers/growerAccountHandler/schemas.js",
+      "lineRange": [
+        13,
+        30
+      ]
     },
     {
-      "id": "step:grower-account-upsert:lookup-existing",
+      "id": "step:grower-account-registration:require-phone-or-email",
       "type": "step",
-      "name": "Look up existing account",
-      "summary": "Look up any existing grower account to decide create vs update.",
+      "name": "Require a phone or an email",
+      "summary": "The handler rejects the request with HTTP 422 when the body has neither a phone nor an email.",
       "tags": [
-        "lookup",
-        "growers"
-      ],
-      "complexity": "moderate",
-      "filePath": "server/models/GrowerAccount.js"
-    },
-    {
-      "id": "step:grower-account-upsert:upsert-record",
-      "type": "step",
-      "name": "Upsert account record",
-      "summary": "Create or update the grower account record within a session.",
-      "tags": [
-        "persistence",
-        "upsert"
-      ],
-      "complexity": "moderate",
-      "filePath": "server/services/GrowerAccountService.js"
-    },
-    {
-      "id": "step:grower-account-upsert:return-account",
-      "type": "step",
-      "name": "Return account",
-      "summary": "Shape and return the grower account response.",
-      "tags": [
-        "response"
+        "validation"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/growerAccountHandler/index.js"
+      "filePath": "server/handlers/growerAccountHandler/index.js",
+      "lineRange": [
+        50,
+        52
+      ]
+    },
+    {
+      "id": "step:grower-account-registration:run-registration-transaction",
+      "type": "step",
+      "name": "Run the registration in one transaction",
+      "summary": "The service opens one database transaction, calls the grower account model, and commits. On an error, it rolls back the transaction and passes the error on.",
+      "tags": [
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "server/services/GrowerAccountService.js",
+      "lineRange": [
+        22,
+        35
+      ]
+    },
+    {
+      "id": "step:grower-account-registration:return-existing-account",
+      "type": "step",
+      "name": "Return an existing grower account",
+      "summary": "The model sets the HTTP status to 200 and looks for a grower account with the same wallet, deleted grower accounts included. When one exists, the model skips the creation and returns that grower account unchanged.",
+      "tags": [
+        "idempotency",
+        "wallet"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        100,
+        107
+      ]
+    },
+    {
+      "id": "step:grower-account-registration:insert-grower-account",
+      "type": "step",
+      "name": "Insert the grower account",
+      "summary": "The model inserts the grower account with a PostGIS location point from the longitude and the latitude.",
+      "tags": [
+        "persistence",
+        "postgis"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        109,
+        117
+      ]
+    },
+    {
+      "id": "step:grower-account-registration:find-or-create-planter-row",
+      "type": "step",
+      "name": "Find or create the `planter` row",
+      "summary": "The model looks for a row of the legacy `planter` table whose phone or email equals the wallet. When it finds none, it inserts a `planter` row with the names, phone, and email of the grower and the grower account UUID.",
+      "tags": [
+        "legacy",
+        "planter"
+      ],
+      "complexity": "moderate",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        118,
+        130
+      ]
+    },
+    {
+      "id": "step:grower-account-registration:store-legacy-reference",
+      "type": "step",
+      "name": "Store the legacy reference",
+      "summary": "The model stores the id of the `planter` row as the `reference_id` of the grower account. It returns the grower account with HTTP 201.",
+      "tags": [
+        "legacy",
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        132,
+        138
+      ]
+    },
+    {
+      "id": "flow:grower-account-upsert",
+      "type": "flow",
+      "name": "Grower Account Upsert",
+      "summary": "Updates the profile of the active grower account with the same wallet and answers with HTTP 200. When no active grower account has that wallet, it runs the grower account registration.",
+      "tags": [
+        "grower-account",
+        "upsert",
+        "http"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "PUT /grower_accounts",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:grower-account-upsert:validate-upsert-payload",
+      "type": "step",
+      "name": "Validate the upsert payload",
+      "summary": "The handler checks the body with the registration schema. It rejects the request with HTTP 422 when the body has neither a phone nor an email.",
+      "tags": [
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/growerAccountHandler/index.js",
+      "lineRange": [
+        103,
+        110
+      ]
+    },
+    {
+      "id": "step:grower-account-upsert:run-upsert-transaction",
+      "type": "step",
+      "name": "Run the upsert in one transaction",
+      "summary": "The service opens one database transaction, calls the grower account model, and commits. On an error, it rolls back the transaction and passes the error on.",
+      "tags": [
+        "transaction"
+      ],
+      "complexity": "simple",
+      "filePath": "server/services/GrowerAccountService.js",
+      "lineRange": [
+        54,
+        69
+      ]
+    },
+    {
+      "id": "step:grower-account-upsert:find-active-account",
+      "type": "step",
+      "name": "Find the active grower account",
+      "summary": "The model looks for an active grower account with the same wallet.",
+      "tags": [
+        "wallet",
+        "query"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        164,
+        166
+      ]
+    },
+    {
+      "id": "step:grower-account-upsert:update-profile",
+      "type": "step",
+      "name": "Update the profile",
+      "summary": "When an active grower account exists, the model updates the phone, the names, the email, the `about` text, the gender, the latitude, the longitude, and the update time of the grower account with that wallet.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        171,
+        184
+      ]
+    },
+    {
+      "id": "step:grower-account-upsert:register-new-account",
+      "type": "step",
+      "name": "Register a new grower account",
+      "summary": "When no active grower account exists, the model runs the grower account registration. The registration returns a deleted grower account with the same wallet unchanged, or it creates a new grower account with HTTP 201.",
+      "tags": [
+        "registration"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        185,
+        189
+      ]
+    },
+    {
+      "id": "flow:grower-account-query",
+      "type": "flow",
+      "name": "Grower Account Query",
+      "summary": "Lists the active grower accounts with their organizations and active images. It supports filters and paging and returns next and prev links with the total count.",
+      "tags": [
+        "grower-account",
+        "query",
+        "pagination",
+        "http"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "GET /grower_accounts",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:grower-account-query:validate-query",
+      "type": "step",
+      "name": "Validate the query",
+      "summary": "Joi accepts paging with at most 100 grower accounts. It accepts filters by organization id, id, wallet, bulk pack file name, and map visibility (`show_in_map`).",
+      "tags": [
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/growerAccountHandler/schemas.js",
+      "lineRange": [
+        3,
+        11
+      ]
+    },
+    {
+      "id": "step:grower-account-query:filter-grower-accounts",
+      "type": "step",
+      "name": "Filter the grower accounts",
+      "summary": "An organization id filter uses the organization links of the `grower_account_org` table. The list keeps only grower accounts with the status `active`.",
+      "tags": [
+        "filter",
+        "organization"
+      ],
+      "complexity": "simple",
+      "filePath": "server/repositories/GrowerAccountRepository.js",
+      "lineRange": [
+        11,
+        30
+      ]
+    },
+    {
+      "id": "step:grower-account-query:join-organizations-and-images",
+      "type": "step",
+      "name": "Join the organizations and the images",
+      "summary": "The repository returns one row for each grower account. The row holds the list of its organization ids and the list of its active images, each with an id and a URL.",
+      "tags": [
+        "query",
+        "organization",
+        "image"
+      ],
+      "complexity": "moderate",
+      "filePath": "server/repositories/GrowerAccountRepository.js",
+      "lineRange": [
+        34,
+        93
+      ]
+    },
+    {
+      "id": "step:grower-account-query:shape-grower-response",
+      "type": "step",
+      "name": "Shape the grower account response",
+      "summary": "The model replaces an organization list that holds only null with an empty list. It turns each row into a frozen grower account object.",
+      "tags": [
+        "mapping"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        69,
+        82
+      ]
+    },
+    {
+      "id": "step:grower-account-query:count-active-accounts",
+      "type": "step",
+      "name": "Count the active grower accounts",
+      "summary": "The model counts the active grower accounts. This count reads the `organization_id` column of the grower account, not the organization links.",
+      "tags": [
+        "query",
+        "count"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/GrowerAccount.js",
+      "lineRange": [
+        84,
+        89
+      ]
+    },
+    {
+      "id": "step:grower-account-query:build-page-links",
+      "type": "step",
+      "name": "Build the page links",
+      "summary": "The handler builds the `next` and `prev` links. It returns the grower accounts, the links, and the query with the count.",
+      "tags": [
+        "pagination"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/growerAccountHandler/index.js",
+      "lineRange": [
+        28,
+        42
+      ]
     },
     {
       "id": "flow:grower-image-upload",
       "type": "flow",
       "name": "Grower Account Image Upload",
-      "summary": "Uploads a grower profile image to S3 and persists the image record transactionally.",
+      "summary": "Uploads an image of a grower to S3 and stores its URL as a grower account image. The handler answers with HTTP 201.",
       "tags": [
-        "images",
+        "grower-account",
+        "image",
         "s3",
         "upload",
-        "growers"
+        "http"
       ],
-      "complexity": "complex",
+      "complexity": "moderate",
       "domainMeta": {
-        "entryPoint": "POST /grower_accounts/{id}/image",
+        "entryPoint": "POST /grower_accounts/image",
         "entryType": "http"
       }
     },
     {
-      "id": "step:grower-image-upload:validate-grower",
+      "id": "step:grower-image-upload:check-multipart-content-type",
       "type": "step",
-      "name": "Validate grower id",
-      "summary": "Validate the grower account id and image request input.",
+      "name": "Check the multipart content type",
+      "summary": "The request check of the app rejects the upload with HTTP 415 when the `content-type` header does not contain `multipart/form-data`.",
       "tags": [
         "validation"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/growerAccountImageHandler/index.js"
+      "filePath": "server/app.js",
+      "lineRange": [
+        27,
+        35
+      ]
     },
     {
-      "id": "step:grower-image-upload:upload-s3",
+      "id": "step:grower-image-upload:receive-image-file",
       "type": "step",
-      "name": "Upload image to S3",
-      "summary": "Upload the image buffer to the configured S3 bucket.",
+      "name": "Receive the image file",
+      "summary": "Multer stores the `image` file in `tmp/img/`. It sets a limit of 500000 bytes and accepts only a jpeg, jpg, png, or webp MIME type.",
+      "tags": [
+        "upload",
+        "multer"
+      ],
+      "complexity": "simple",
+      "filePath": "server/routes/growerAccoutImageRoutes.js",
+      "lineRange": [
+        5,
+        30
+      ]
+    },
+    {
+      "id": "step:grower-image-upload:validate-grower-account-id",
+      "type": "step",
+      "name": "Validate the grower account id",
+      "summary": "The handler requires a `grower_account_id` UUID in the form fields and rejects other fields.",
+      "tags": [
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/growerAccountImageHandler/index.js",
+      "lineRange": [
+        11,
+        14
+      ]
+    },
+    {
+      "id": "step:grower-image-upload:upload-image-to-s3",
+      "type": "step",
+      "name": "Upload the image to S3",
+      "summary": "The service reads the temporary file and uploads it to the S3 bucket named by `S3_BUCKET`. The object key is `treetracker_grower_account_image/<ISO time>_<grower account id>`.",
       "tags": [
         "s3",
         "upload"
       ],
-      "complexity": "moderate",
-      "filePath": "server/services/S3Service.js"
+      "complexity": "simple",
+      "filePath": "server/services/GrowerAccountImageService.js",
+      "lineRange": [
+        14,
+        19
+      ]
     },
     {
-      "id": "step:grower-image-upload:persist-record",
+      "id": "step:grower-image-upload:store-image-record",
       "type": "step",
-      "name": "Persist image record",
-      "summary": "Persist the grower account image record within a transaction.",
+      "name": "Store the image record",
+      "summary": "The service inserts a `grower_account_image` row with the grower account id and the S3 URL of the image. The database marks the new image as active.",
       "tags": [
         "persistence",
-        "images"
+        "image"
       ],
-      "complexity": "moderate",
-      "filePath": "server/services/GrowerAccountImageService.js"
+      "complexity": "simple",
+      "filePath": "server/services/GrowerAccountImageService.js",
+      "lineRange": [
+        21,
+        24
+      ]
     },
     {
-      "id": "step:grower-image-upload:rollback-cleanup",
+      "id": "step:grower-image-upload:delete-temporary-file",
       "type": "step",
-      "name": "Roll back and clean up",
-      "summary": "On failure, roll back the transaction and clean up temp files.",
+      "name": "Delete the temporary file",
+      "summary": "The service deletes the temporary file after the insert. On an error, it also deletes the temporary file and passes the error on. The service opens no transaction, so its rollback check does nothing. An image that is already in S3 stays there.",
       "tags": [
-        "rollback",
         "cleanup"
       ],
-      "complexity": "moderate",
-      "filePath": "server/services/GrowerAccountImageService.js"
+      "complexity": "simple",
+      "filePath": "server/services/GrowerAccountImageService.js",
+      "lineRange": [
+        26,
+        38
+      ]
     },
     {
-      "id": "flow:tag-management",
+      "id": "flow:legacy-grower-account-import",
       "type": "flow",
-      "name": "Tag Management",
-      "summary": "Provides CRUD for the shared tag vocabulary.",
+      "name": "Legacy Grower Account Import",
+      "summary": "A one-off SQL query that creates grower accounts from the growers of the legacy `planter` table. A person runs it by hand. No code of the service runs it.",
       "tags": [
-        "tags",
-        "crud"
+        "etl",
+        "legacy",
+        "grower-account",
+        "sql"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "database/etl/create-grower-account-from-legacy.sql",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:legacy-grower-account-import:take-latest-registration",
+      "type": "step",
+      "name": "Take the latest registration of each grower",
+      "summary": "For each grower, the query takes the newest row of the legacy `planter_registrations` table. That row gives the registration time, the latitude, the longitude, and the location point of the grower account.",
+      "tags": [
+        "legacy",
+        "location"
+      ],
+      "complexity": "simple",
+      "filePath": "database/etl/create-grower-account-from-legacy.sql",
+      "lineRange": [
+        30,
+        36
+      ]
+    },
+    {
+      "id": "step:legacy-grower-account-import:map-organization",
+      "type": "step",
+      "name": "Map the organization",
+      "summary": "The query maps the legacy organization of the grower to the `stakeholder_uuid` of the legacy `entity` table.",
+      "tags": [
+        "legacy",
+        "organization"
+      ],
+      "complexity": "simple",
+      "filePath": "database/etl/create-grower-account-from-legacy.sql",
+      "lineRange": [
+        37,
+        38
+      ]
+    },
+    {
+      "id": "step:legacy-grower-account-import:take-newest-photo",
+      "type": "step",
+      "name": "Take the newest photo of each grower",
+      "summary": "For each grower, the query takes the `planter_photo_url` of the newest row of the legacy `trees` table. The join is an inner join, so a grower with no row in the legacy `trees` table is not imported.",
+      "tags": [
+        "legacy",
+        "image"
+      ],
+      "complexity": "simple",
+      "filePath": "database/etl/create-grower-account-from-legacy.sql",
+      "lineRange": [
+        39,
+        45
+      ]
+    },
+    {
+      "id": "step:legacy-grower-account-import:build-grower-account-fields",
+      "type": "step",
+      "name": "Build the grower account fields",
+      "summary": "The query uses the phone of the grower as the wallet, or the email when the phone is null. It keeps one row for each wallet. The image URL is the image of the grower, then the newest photo from the legacy `trees` table, then `none`. The image rotation defaults to 0.",
+      "tags": [
+        "wallet",
+        "mapping"
+      ],
+      "complexity": "moderate",
+      "filePath": "database/etl/create-grower-account-from-legacy.sql",
+      "lineRange": [
+        16,
+        28
+      ]
+    },
+    {
+      "id": "step:legacy-grower-account-import:skip-existing-wallets",
+      "type": "step",
+      "name": "Skip the existing wallets",
+      "summary": "The query leaves out the wallets that already have a grower account. It also leaves out growers with neither a phone nor an email.",
+      "tags": [
+        "wallet",
+        "idempotency"
+      ],
+      "complexity": "simple",
+      "filePath": "database/etl/create-grower-account-from-legacy.sql",
+      "lineRange": [
+        46,
+        52
+      ]
+    },
+    {
+      "id": "step:legacy-grower-account-import:insert-grower-accounts",
+      "type": "step",
+      "name": "Insert the grower accounts",
+      "summary": "The query inserts the rows into the `treetracker.grower_account` table.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "database/etl/create-grower-account-from-legacy.sql",
+      "lineRange": [
+        1,
+        15
+      ]
+    },
+    {
+      "id": "domain:tagging",
+      "type": "domain",
+      "name": "Tagging",
+      "summary": "Handles the tags that classify captures and trees. It creates and lists the tags of each owner, and links tags to captures through capture tags and to trees through tree tags.",
+      "tags": [
+        "tag",
+        "classification"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entities": [
+          "Tag",
+          "Capture tag",
+          "Tree tag"
+        ],
+        "businessRules": [
+          "A tag name is unique for each owner.",
+          "The `isPublic` flag marks a tag as public.",
+          "A capture tag links one tag to one capture.",
+          "A tree tag links one tag to one tree.",
+          "The service rejects a tag that already has an active capture tag on the same capture.",
+          "The service rejects a tag that already has an active tree tag on the same tree.",
+          "The database allows one capture tag for each pair of capture and tag.",
+          "The database allows one tree tag for each pair of tree and tag.",
+          "A PATCH request can set the status of a tag, a capture tag, or a tree tag to `active` or `deleted`.",
+          "The tag list shows only active tags.",
+          "The capture tag list and the tree tag list show only active records."
+        ],
+        "crossDomainInteractions": [
+          "Capture tags classify the captures of Capture Management.",
+          "Tree tags classify the trees of Tree Management."
+        ]
+      }
+    },
+    {
+      "id": "flow:tag-creation",
+      "type": "flow",
+      "name": "Tag Creation",
+      "summary": "Creates a tag in one transaction after it checks that the name is new for the owner. The handler answers with HTTP 201.",
+      "tags": [
+        "tag",
+        "http"
       ],
       "complexity": "simple",
       "domainMeta": {
@@ -636,269 +1582,328 @@
       }
     },
     {
-      "id": "step:tag-management:validate-tag",
+      "id": "step:tag-creation:validate-tag-payload",
       "type": "step",
-      "name": "Validate tag payload",
-      "summary": "Validate the tag request body against the Joi schema.",
+      "name": "Validate the tag payload",
+      "summary": "Joi requires the tag name and the `isPublic` flag. The owner id is optional. Other keys are rejected.",
       "tags": [
         "validation",
         "joi"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/tagHandler/schemas.js"
+      "filePath": "server/handlers/tagHandler/schemas.js",
+      "lineRange": [
+        9,
+        13
+      ]
     },
     {
-      "id": "step:tag-management:persist-tag",
+      "id": "step:tag-creation:run-creation-transaction",
       "type": "step",
-      "name": "Persist tag",
-      "summary": "Create or update the tag through the Tag model.",
+      "name": "Run the creation in one transaction",
+      "summary": "The service opens one database transaction, calls the tag model, and commits. On an error, it rolls back the transaction and passes the error on.",
       "tags": [
-        "persistence",
-        "tags"
+        "transaction"
       ],
       "complexity": "simple",
-      "filePath": "server/models/Tag.js"
+      "filePath": "server/services/TagService.js",
+      "lineRange": [
+        22,
+        35
+      ]
     },
     {
-      "id": "step:tag-management:list-tags",
+      "id": "step:tag-creation:reject-duplicate-name",
       "type": "step",
-      "name": "List tags",
-      "summary": "List tags with filtering and pagination.",
+      "name": "Reject a duplicate tag name",
+      "summary": "The model looks for a tag with the same name and owner, deleted tags included. When one exists, it rejects the request with HTTP 422.",
       "tags": [
-        "read",
+        "uniqueness"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Tag.js",
+      "lineRange": [
+        43,
+        53
+      ]
+    },
+    {
+      "id": "step:tag-creation:insert-tag",
+      "type": "step",
+      "name": "Insert the tag",
+      "summary": "The model inserts the tag and returns it.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Tag.js",
+      "lineRange": [
+        55,
+        56
+      ]
+    },
+    {
+      "id": "flow:tag-listing",
+      "type": "flow",
+      "name": "Tag Listing",
+      "summary": "Lists the active tags with an owner filter and paging. It returns the tags with next and prev links and the total count.",
+      "tags": [
+        "tag",
+        "query",
+        "pagination",
+        "http"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "GET /tags",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:tag-listing:validate-tag-query",
+      "type": "step",
+      "name": "Validate the tag query",
+      "summary": "Joi accepts paging with at most 100 tags and an owner id filter.",
+      "tags": [
+        "validation",
+        "joi"
+      ],
+      "complexity": "simple",
+      "filePath": "server/handlers/tagHandler/schemas.js",
+      "lineRange": [
+        3,
+        7
+      ]
+    },
+    {
+      "id": "step:tag-listing:select-active-tags",
+      "type": "step",
+      "name": "Select a page of active tags",
+      "summary": "The model selects a page of tags with the status `active` for the filter.",
+      "tags": [
+        "query"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Tag.js",
+      "lineRange": [
+        25,
+        32
+      ]
+    },
+    {
+      "id": "step:tag-listing:count-active-tags",
+      "type": "step",
+      "name": "Count the active tags",
+      "summary": "The model counts the tags with the status `active` for the filter.",
+      "tags": [
+        "query",
+        "count"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/Tag.js",
+      "lineRange": [
+        34,
+        36
+      ]
+    },
+    {
+      "id": "step:tag-listing:build-page-links",
+      "type": "step",
+      "name": "Build the page links",
+      "summary": "The handler builds the `next` and `prev` links. It returns the tags, the links, and the query with the count.",
+      "tags": [
         "pagination"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/tagHandler/index.js"
+      "filePath": "server/handlers/tagHandler/index.js",
+      "lineRange": [
+        25,
+        39
+      ]
     },
     {
       "id": "flow:capture-tag-assignment",
       "type": "flow",
       "name": "Capture Tag Assignment",
-      "summary": "Attaches tags to a capture.",
+      "summary": "Links one or more tags to a capture in one transaction. A tag that already has an active capture tag on the capture stops the request.",
       "tags": [
-        "tags",
-        "captures",
-        "association"
+        "tag",
+        "capture",
+        "http"
       ],
-      "complexity": "moderate",
+      "complexity": "simple",
       "domainMeta": {
-        "entryPoint": "POST /captures/{id}/tags",
+        "entryPoint": "POST /captures/:capture_id/tags",
         "entryType": "http"
       }
     },
     {
-      "id": "step:capture-tag-assignment:validate-input",
+      "id": "step:capture-tag-assignment:validate-capture-and-tags",
       "type": "step",
-      "name": "Validate capture and tags",
-      "summary": "Validate the capture id and the tag association payload.",
+      "name": "Validate the capture and the tag list",
+      "summary": "The handler checks that the capture id is a UUID. The body must hold a `tags` list of at least one tag UUID.",
       "tags": [
-        "validation"
+        "validation",
+        "joi"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/captureHandler/schemas.js"
+      "filePath": "server/handlers/captureHandler/index.js",
+      "lineRange": [
+        120,
+        127
+      ]
     },
     {
-      "id": "step:capture-tag-assignment:attach-tags",
+      "id": "step:capture-tag-assignment:run-assignment-transaction",
       "type": "step",
-      "name": "Attach tags to capture",
-      "summary": "Attach the tags to the capture via the CaptureTag model.",
+      "name": "Run the assignment in one transaction",
+      "summary": "The service opens one database transaction, calls the capture tag model, and commits. On an error, it rolls back the transaction and passes the error on.",
       "tags": [
-        "association",
-        "tags"
+        "transaction"
       ],
-      "complexity": "moderate",
-      "filePath": "server/models/CaptureTag.js"
+      "complexity": "simple",
+      "filePath": "server/services/CaptureTagService.js",
+      "lineRange": [
+        14,
+        28
+      ]
     },
     {
-      "id": "step:capture-tag-assignment:return-association",
+      "id": "step:capture-tag-assignment:reject-assigned-tags",
       "type": "step",
-      "name": "Return association",
-      "summary": "Return the resulting capture-tag associations.",
+      "name": "Reject the tags that are already assigned",
+      "summary": "For each tag, the model looks for an active capture tag with the same tag and capture. When it finds one, it rejects the request with HTTP 400.",
+      "tags": [
+        "uniqueness"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/CaptureTag.js",
+      "lineRange": [
+        41,
+        55
+      ]
+    },
+    {
+      "id": "step:capture-tag-assignment:insert-capture-tags",
+      "type": "step",
+      "name": "Insert the capture tags",
+      "summary": "The model inserts one capture tag row for each tag in one insert.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/CaptureTag.js",
+      "lineRange": [
+        57,
+        57
+      ]
+    },
+    {
+      "id": "step:capture-tag-assignment:answer-no-content",
+      "type": "step",
+      "name": "Answer with no content",
+      "summary": "The handler answers with HTTP 204 and no body.",
       "tags": [
         "response"
       ],
       "complexity": "simple",
-      "filePath": "server/services/CaptureTagService.js"
+      "filePath": "server/handlers/captureHandler/index.js",
+      "lineRange": [
+        135,
+        136
+      ]
     },
     {
       "id": "flow:tree-tag-assignment",
       "type": "flow",
       "name": "Tree Tag Assignment",
-      "summary": "Attaches tags to a tree.",
+      "summary": "Links one or more tags to a tree in one transaction. A tag that already has an active tree tag on the tree stops the request.",
       "tags": [
-        "tags",
-        "trees",
-        "association"
+        "tag",
+        "tree",
+        "http"
       ],
-      "complexity": "moderate",
+      "complexity": "simple",
       "domainMeta": {
-        "entryPoint": "POST /trees/{id}/tags",
+        "entryPoint": "POST /trees/:tree_id/tags",
         "entryType": "http"
       }
     },
     {
-      "id": "step:tree-tag-assignment:validate-input",
+      "id": "step:tree-tag-assignment:validate-tree-and-tags",
       "type": "step",
-      "name": "Validate tree and tags",
-      "summary": "Validate the tree id and the tag association payload.",
+      "name": "Validate the tree and the tag list",
+      "summary": "The handler checks that the tree id is a UUID. The body must hold a `tags` list of at least one tag UUID.",
       "tags": [
-        "validation"
+        "validation",
+        "joi"
       ],
       "complexity": "simple",
-      "filePath": "server/handlers/treeHandler/schemas.js"
+      "filePath": "server/handlers/treeHandler/index.js",
+      "lineRange": [
+        118,
+        125
+      ]
     },
     {
-      "id": "step:tree-tag-assignment:attach-tags",
+      "id": "step:tree-tag-assignment:run-assignment-transaction",
       "type": "step",
-      "name": "Attach tags to tree",
-      "summary": "Attach the tags to the tree via the TreeTag model.",
+      "name": "Run the assignment in one transaction",
+      "summary": "The service opens one database transaction, calls the tree tag model, and commits. On an error, it rolls back the transaction and passes the error on.",
       "tags": [
-        "association",
-        "tags"
+        "transaction"
       ],
-      "complexity": "moderate",
-      "filePath": "server/models/TreeTag.js"
+      "complexity": "simple",
+      "filePath": "server/services/TreeTagService.js",
+      "lineRange": [
+        14,
+        28
+      ]
     },
     {
-      "id": "step:tree-tag-assignment:return-association",
+      "id": "step:tree-tag-assignment:reject-assigned-tags",
       "type": "step",
-      "name": "Return association",
-      "summary": "Return the resulting tree-tag associations.",
+      "name": "Reject the tags that are already assigned",
+      "summary": "For each tag, the model looks for an active tree tag with the same tag and tree. When it finds one, it rejects the request with HTTP 400.",
+      "tags": [
+        "uniqueness"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/TreeTag.js",
+      "lineRange": [
+        41,
+        55
+      ]
+    },
+    {
+      "id": "step:tree-tag-assignment:insert-tree-tags",
+      "type": "step",
+      "name": "Insert the tree tags",
+      "summary": "The model inserts one tree tag row for each tag in one insert.",
+      "tags": [
+        "persistence"
+      ],
+      "complexity": "simple",
+      "filePath": "server/models/TreeTag.js",
+      "lineRange": [
+        57,
+        57
+      ]
+    },
+    {
+      "id": "step:tree-tag-assignment:answer-no-content",
+      "type": "step",
+      "name": "Answer with no content",
+      "summary": "The handler answers with HTTP 204 and no body.",
       "tags": [
         "response"
       ],
       "complexity": "simple",
-      "filePath": "server/services/TreeTagService.js"
-    },
-    {
-      "id": "flow:event-publication",
-      "type": "flow",
-      "name": "Event Publication",
-      "summary": "Persists a domain event and publishes it to the RabbitMQ broker.",
-      "tags": [
-        "events",
-        "publish",
-        "rabbitmq"
-      ],
-      "complexity": "complex",
-      "domainMeta": {
-        "entryPoint": "domain event raised",
-        "entryType": "event"
-      }
-    },
-    {
-      "id": "step:event-publication:raise-event",
-      "type": "step",
-      "name": "Raise domain event",
-      "summary": "Raise the domain event and set its pending state.",
-      "tags": [
-        "events",
-        "domain-event"
-      ],
-      "complexity": "simple",
-      "filePath": "server/models/DomainEvent.js"
-    },
-    {
-      "id": "step:event-publication:persist-event",
-      "type": "step",
-      "name": "Persist event",
-      "summary": "Persist the event to the event store as pending.",
-      "tags": [
-        "persistence",
-        "event-store"
-      ],
-      "complexity": "moderate",
-      "filePath": "server/repositories/EventRepository.js"
-    },
-    {
-      "id": "step:event-publication:publish",
-      "type": "step",
-      "name": "Publish to broker",
-      "summary": "Publish the event to the RabbitMQ (rascal) broker.",
-      "tags": [
-        "messaging",
-        "rabbitmq"
-      ],
-      "complexity": "moderate",
-      "filePath": "server/services/QueueService.js"
-    },
-    {
-      "id": "step:event-publication:mark-sent",
-      "type": "step",
-      "name": "Mark event sent",
-      "summary": "Update the domain event status to sent on successful publish.",
-      "tags": [
-        "events",
-        "status"
-      ],
-      "complexity": "simple",
-      "filePath": "server/services/QueueService.js"
-    },
-    {
-      "id": "flow:event-consumption",
-      "type": "flow",
-      "name": "Event Consumption",
-      "summary": "Subscribes to the queue, receives messages, and dispatches them to registered handlers.",
-      "tags": [
-        "events",
-        "consume",
-        "subscribe",
-        "rabbitmq"
-      ],
-      "complexity": "complex",
-      "domainMeta": {
-        "entryPoint": "queue subscription",
-        "entryType": "event"
-      }
-    },
-    {
-      "id": "step:event-consumption:subscribe",
-      "type": "step",
-      "name": "Subscribe to queue",
-      "summary": "Subscribe to the RabbitMQ queue through the broker.",
-      "tags": [
-        "messaging",
-        "subscribe"
-      ],
-      "complexity": "simple",
-      "filePath": "server/infra/RabbitMQ/RabbitMQ.js"
-    },
-    {
-      "id": "step:event-consumption:receive-message",
-      "type": "step",
-      "name": "Receive message",
-      "summary": "Receive an incoming domain event message.",
-      "tags": [
-        "messaging",
-        "receive"
-      ],
-      "complexity": "simple",
-      "filePath": "server/models/DomainEvent.js"
-    },
-    {
-      "id": "step:event-consumption:dispatch-handler",
-      "type": "step",
-      "name": "Dispatch to handler",
-      "summary": "Dispatch the message to its registered event handler.",
-      "tags": [
-        "events",
-        "dispatch"
-      ],
-      "complexity": "moderate",
-      "filePath": "server/services/EventHandlerService.js"
-    },
-    {
-      "id": "step:event-consumption:apply-update",
-      "type": "step",
-      "name": "Apply capture update",
-      "summary": "Apply the handled event as a capture update within a session.",
-      "tags": [
-        "captures",
-        "update"
-      ],
-      "complexity": "moderate",
-      "filePath": "server/services/EventHandlerService.js"
+      "filePath": "server/handlers/treeHandler/index.js",
+      "lineRange": [
+        134,
+        134
+      ]
     }
   ],
   "edges": [
@@ -907,461 +1912,809 @@
       "target": "flow:capture-ingestion",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:capture-ingestion",
-      "target": "step:capture-ingestion:validate-payload",
+      "target": "step:capture-ingestion:validate-capture-payload",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.2
+      "weight": 0.1
     },
     {
       "source": "flow:capture-ingestion",
-      "target": "step:capture-ingestion:open-transaction",
+      "target": "step:capture-ingestion:check-authorization-and-species",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
       "source": "flow:capture-ingestion",
-      "target": "step:capture-ingestion:persist-capture",
+      "target": "step:capture-ingestion:approve-legacy-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:capture-ingestion",
+      "target": "step:capture-ingestion:prepare-capture",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:capture-ingestion",
-      "target": "step:capture-ingestion:raise-event",
+      "target": "step:capture-ingestion:build-capture-location",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.7
+      "weight": 0.6
     },
     {
       "source": "flow:capture-ingestion",
-      "target": "step:capture-ingestion:publish-event",
+      "target": "step:capture-ingestion:return-or-reactivate-existing",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:capture-ingestion",
-      "target": "step:capture-ingestion:commit",
+      "target": "step:capture-ingestion:insert-capture",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 0.9
+    },
+    {
+      "source": "flow:capture-ingestion",
+      "target": "step:capture-ingestion:commit-or-roll-back",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:capture-management",
       "target": "flow:capture-query",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:capture-query",
-      "target": "step:capture-query:parse-filters",
+      "target": "step:capture-query:validate-query-filters",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.2
+      "weight": 0.1
     },
     {
       "source": "flow:capture-query",
-      "target": "step:capture-query:query-captures",
+      "target": "step:capture-query:split-paging",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:capture-query",
+      "target": "step:capture-query:build-filter-criteria",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:capture-query",
+      "target": "step:capture-query:apply-capture-filters",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:capture-query",
-      "target": "step:capture-query:count-total",
+      "target": "step:capture-query:select-captures-with-tags",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:capture-query",
+      "target": "step:capture-query:shape-capture-response",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:capture-query",
-      "target": "step:capture-query:build-links",
+      "target": "step:capture-query:count-captures",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 0.9
+    },
+    {
+      "source": "flow:capture-query",
+      "target": "step:capture-query:build-page-links",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:capture-management",
+      "target": "flow:capture-update",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:capture-update",
+      "target": "step:capture-update:validate-capture-update",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:capture-update",
+      "target": "step:capture-update:run-update-transaction",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:capture-update",
+      "target": "step:capture-update:set-latest-capture-of-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:capture-update",
+      "target": "step:capture-update:update-capture",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:tree-management",
       "target": "flow:tree-registration",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:tree-registration",
-      "target": "step:tree-registration:validate-payload",
+      "target": "step:tree-registration:validate-tree-payload",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.2
+      "weight": 0.1
     },
     {
       "source": "flow:tree-registration",
       "target": "step:tree-registration:open-transaction",
       "type": "flow_step",
       "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:tree-registration",
+      "target": "step:tree-registration:build-tree-location",
+      "type": "flow_step",
+      "direction": "forward",
       "weight": 0.4
     },
     {
       "source": "flow:tree-registration",
-      "target": "step:tree-registration:persist-tree",
+      "target": "step:tree-registration:return-existing-tree",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.6
     },
     {
       "source": "flow:tree-registration",
-      "target": "step:tree-registration:publish-event",
+      "target": "step:tree-registration:insert-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:tree-registration",
+      "target": "step:tree-registration:link-latest-capture",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "flow:tree-registration",
+      "target": "step:tree-registration:commit-or-roll-back",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:tree-management",
+      "target": "flow:tree-update",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:tree-update",
+      "target": "step:tree-update:validate-tree-update",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:tree-update",
+      "target": "step:tree-update:run-update-transaction",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:tree-update",
+      "target": "step:tree-update:link-new-latest-capture",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
-      "source": "flow:tree-registration",
-      "target": "step:tree-registration:commit",
+      "source": "flow:tree-update",
+      "target": "step:tree-update:update-tree",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
+    },
+    {
+      "source": "domain:tree-management",
+      "target": "flow:tree-query",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:tree-query",
+      "target": "step:tree-query:validate-paging",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:tree-query",
+      "target": "step:tree-query:select-active-trees",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:tree-query",
+      "target": "step:tree-query:count-active-trees",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:tree-query",
+      "target": "step:tree-query:build-page-links",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:tree-management",
       "target": "flow:capture-tree-matching",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:capture-tree-matching",
-      "target": "step:capture-tree-matching:validate-capture",
+      "target": "step:capture-tree-matching:validate-capture-id",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.3
+      "weight": 0.2
     },
     {
       "source": "flow:capture-tree-matching",
-      "target": "step:capture-tree-matching:spatial-query",
+      "target": "step:capture-tree-matching:set-match-distance",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.7
+      "weight": 0.4
     },
     {
       "source": "flow:capture-tree-matching",
-      "target": "step:capture-tree-matching:shape-results",
+      "target": "step:capture-tree-matching:find-nearby-trees",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 0.6
+    },
+    {
+      "source": "flow:capture-tree-matching",
+      "target": "step:capture-tree-matching:add-tree-captures",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:capture-tree-matching",
+      "target": "step:capture-tree-matching:return-potential-matches",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:tree-management",
-      "target": "flow:legacy-tree-approval",
+      "target": "flow:matching-test-data-seeding",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
-      "source": "flow:legacy-tree-approval",
-      "target": "step:legacy-tree-approval:build-payload",
+      "source": "flow:matching-test-data-seeding",
+      "target": "step:matching-test-data-seeding:parse-seed-command",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:matching-test-data-seeding",
+      "target": "step:matching-test-data-seeding:insert-test-capture",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:matching-test-data-seeding",
+      "target": "step:matching-test-data-seeding:read-source-capture",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:matching-test-data-seeding",
+      "target": "step:matching-test-data-seeding:insert-test-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:matching-test-data-seeding",
+      "target": "step:matching-test-data-seeding:link-capture-to-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:grower-account-management",
+      "target": "flow:grower-account-registration",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:grower-account-registration",
+      "target": "step:grower-account-registration:validate-grower-payload",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:grower-account-registration",
+      "target": "step:grower-account-registration:require-phone-or-email",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
-      "source": "flow:legacy-tree-approval",
-      "target": "step:legacy-tree-approval:authenticate",
+      "source": "flow:grower-account-registration",
+      "target": "step:grower-account-registration:run-registration-transaction",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:grower-account-registration",
+      "target": "step:grower-account-registration:return-existing-account",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:grower-account-registration",
+      "target": "step:grower-account-registration:insert-grower-account",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
     },
     {
-      "source": "flow:legacy-tree-approval",
-      "target": "step:legacy-tree-approval:send-patch",
+      "source": "flow:grower-account-registration",
+      "target": "step:grower-account-registration:find-or-create-planter-row",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 0.9
+    },
+    {
+      "source": "flow:grower-account-registration",
+      "target": "step:grower-account-registration:store-legacy-reference",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:grower-account-management",
       "target": "flow:grower-account-upsert",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:grower-account-upsert",
-      "target": "step:grower-account-upsert:validate-payload",
+      "target": "step:grower-account-upsert:validate-upsert-payload",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
       "source": "flow:grower-account-upsert",
-      "target": "step:grower-account-upsert:lookup-existing",
+      "target": "step:grower-account-upsert:run-upsert-transaction",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.5
+      "weight": 0.4
     },
     {
       "source": "flow:grower-account-upsert",
-      "target": "step:grower-account-upsert:upsert-record",
+      "target": "step:grower-account-upsert:find-active-account",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:grower-account-upsert",
+      "target": "step:grower-account-upsert:update-profile",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:grower-account-upsert",
-      "target": "step:grower-account-upsert:return-account",
+      "target": "step:grower-account-upsert:register-new-account",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
+    },
+    {
+      "source": "domain:grower-account-management",
+      "target": "flow:grower-account-query",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:grower-account-query",
+      "target": "step:grower-account-query:validate-query",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:grower-account-query",
+      "target": "step:grower-account-query:filter-grower-accounts",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:grower-account-query",
+      "target": "step:grower-account-query:join-organizations-and-images",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:grower-account-query",
+      "target": "step:grower-account-query:shape-grower-response",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:grower-account-query",
+      "target": "step:grower-account-query:count-active-accounts",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:grower-account-query",
+      "target": "step:grower-account-query:build-page-links",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:grower-account-management",
       "target": "flow:grower-image-upload",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:grower-image-upload",
-      "target": "step:grower-image-upload:validate-grower",
+      "target": "step:grower-image-upload:check-multipart-content-type",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
       "source": "flow:grower-image-upload",
-      "target": "step:grower-image-upload:upload-s3",
+      "target": "step:grower-image-upload:receive-image-file",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:grower-image-upload",
+      "target": "step:grower-image-upload:validate-grower-account-id",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.5
     },
     {
       "source": "flow:grower-image-upload",
-      "target": "step:grower-image-upload:persist-record",
+      "target": "step:grower-image-upload:upload-image-to-s3",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:grower-image-upload",
+      "target": "step:grower-image-upload:store-image-record",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
       "source": "flow:grower-image-upload",
-      "target": "step:grower-image-upload:rollback-cleanup",
+      "target": "step:grower-image-upload:delete-temporary-file",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
-      "source": "domain:tagging",
-      "target": "flow:tag-management",
+      "source": "domain:grower-account-management",
+      "target": "flow:legacy-grower-account-import",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
-      "source": "flow:tag-management",
-      "target": "step:tag-management:validate-tag",
+      "source": "flow:legacy-grower-account-import",
+      "target": "step:legacy-grower-account-import:take-latest-registration",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:legacy-grower-account-import",
+      "target": "step:legacy-grower-account-import:map-organization",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.3
     },
     {
-      "source": "flow:tag-management",
-      "target": "step:tag-management:persist-tag",
+      "source": "flow:legacy-grower-account-import",
+      "target": "step:legacy-grower-account-import:take-newest-photo",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:legacy-grower-account-import",
+      "target": "step:legacy-grower-account-import:build-grower-account-fields",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.7
     },
     {
-      "source": "flow:tag-management",
-      "target": "step:tag-management:list-tags",
+      "source": "flow:legacy-grower-account-import",
+      "target": "step:legacy-grower-account-import:skip-existing-wallets",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 0.8
+    },
+    {
+      "source": "flow:legacy-grower-account-import",
+      "target": "step:legacy-grower-account-import:insert-grower-accounts",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:tagging",
+      "target": "flow:tag-creation",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:tag-creation",
+      "target": "step:tag-creation:validate-tag-payload",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:tag-creation",
+      "target": "step:tag-creation:run-creation-transaction",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:tag-creation",
+      "target": "step:tag-creation:reject-duplicate-name",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:tag-creation",
+      "target": "step:tag-creation:insert-tag",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "domain:tagging",
+      "target": "flow:tag-listing",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "flow:tag-listing",
+      "target": "step:tag-listing:validate-tag-query",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:tag-listing",
+      "target": "step:tag-listing:select-active-tags",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:tag-listing",
+      "target": "step:tag-listing:count-active-tags",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:tag-listing",
+      "target": "step:tag-listing:build-page-links",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:tagging",
       "target": "flow:capture-tag-assignment",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:capture-tag-assignment",
-      "target": "step:capture-tag-assignment:validate-input",
+      "target": "step:capture-tag-assignment:validate-capture-and-tags",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.3
+      "weight": 0.2
     },
     {
       "source": "flow:capture-tag-assignment",
-      "target": "step:capture-tag-assignment:attach-tags",
+      "target": "step:capture-tag-assignment:run-assignment-transaction",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.7
+      "weight": 0.4
     },
     {
       "source": "flow:capture-tag-assignment",
-      "target": "step:capture-tag-assignment:return-association",
+      "target": "step:capture-tag-assignment:reject-assigned-tags",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
+      "weight": 0.6
+    },
+    {
+      "source": "flow:capture-tag-assignment",
+      "target": "step:capture-tag-assignment:insert-capture-tags",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "flow:capture-tag-assignment",
+      "target": "step:capture-tag-assignment:answer-no-content",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 1.0
     },
     {
       "source": "domain:tagging",
       "target": "flow:tree-tag-assignment",
       "type": "contains_flow",
       "direction": "forward",
-      "weight": 1
+      "weight": 1.0
     },
     {
       "source": "flow:tree-tag-assignment",
-      "target": "step:tree-tag-assignment:validate-input",
-      "type": "flow_step",
-      "direction": "forward",
-      "weight": 0.3
-    },
-    {
-      "source": "flow:tree-tag-assignment",
-      "target": "step:tree-tag-assignment:attach-tags",
-      "type": "flow_step",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "flow:tree-tag-assignment",
-      "target": "step:tree-tag-assignment:return-association",
-      "type": "flow_step",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "domain:domain-events-messaging",
-      "target": "flow:event-publication",
-      "type": "contains_flow",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "flow:event-publication",
-      "target": "step:event-publication:raise-event",
+      "target": "step:tree-tag-assignment:validate-tree-and-tags",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.2
     },
     {
-      "source": "flow:event-publication",
-      "target": "step:event-publication:persist-event",
+      "source": "flow:tree-tag-assignment",
+      "target": "step:tree-tag-assignment:run-assignment-transaction",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.5
+      "weight": 0.4
     },
     {
-      "source": "flow:event-publication",
-      "target": "step:event-publication:publish",
+      "source": "flow:tree-tag-assignment",
+      "target": "step:tree-tag-assignment:reject-assigned-tags",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 0.8
+      "weight": 0.6
     },
     {
-      "source": "flow:event-publication",
-      "target": "step:event-publication:mark-sent",
-      "type": "flow_step",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "domain:domain-events-messaging",
-      "target": "flow:event-consumption",
-      "type": "contains_flow",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "flow:event-consumption",
-      "target": "step:event-consumption:subscribe",
-      "type": "flow_step",
-      "direction": "forward",
-      "weight": 0.2
-    },
-    {
-      "source": "flow:event-consumption",
-      "target": "step:event-consumption:receive-message",
-      "type": "flow_step",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "flow:event-consumption",
-      "target": "step:event-consumption:dispatch-handler",
+      "source": "flow:tree-tag-assignment",
+      "target": "step:tree-tag-assignment:insert-tree-tags",
       "type": "flow_step",
       "direction": "forward",
       "weight": 0.8
     },
     {
-      "source": "flow:event-consumption",
-      "target": "step:event-consumption:apply-update",
+      "source": "flow:tree-tag-assignment",
+      "target": "step:tree-tag-assignment:answer-no-content",
       "type": "flow_step",
       "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "domain:capture-management",
-      "target": "domain:domain-events-messaging",
-      "type": "cross_domain",
-      "direction": "forward",
-      "description": "Capture ingestion raises and publishes capture-created events.",
-      "weight": 0.8
-    },
-    {
-      "source": "domain:tree-management",
-      "target": "domain:domain-events-messaging",
-      "type": "cross_domain",
-      "direction": "forward",
-      "description": "Tree registration publishes tree-created events.",
-      "weight": 0.7
-    },
-    {
-      "source": "domain:domain-events-messaging",
-      "target": "domain:capture-management",
-      "type": "cross_domain",
-      "direction": "forward",
-      "description": "Consumed events are applied as capture updates.",
-      "weight": 0.7
-    },
-    {
-      "source": "domain:capture-management",
-      "target": "domain:tree-management",
-      "type": "cross_domain",
-      "direction": "forward",
-      "description": "Captures are resolved to trees via potential-match spatial queries.",
-      "weight": 0.7
-    },
-    {
-      "source": "domain:capture-management",
-      "target": "domain:tagging",
-      "type": "cross_domain",
-      "direction": "forward",
-      "description": "Captures are classified with tag associations.",
-      "weight": 0.5
-    },
-    {
-      "source": "domain:tree-management",
-      "target": "domain:tagging",
-      "type": "cross_domain",
-      "direction": "forward",
-      "description": "Trees are classified with tag associations.",
-      "weight": 0.5
+      "weight": 1.0
     },
     {
       "source": "domain:grower-account-management",
       "target": "domain:capture-management",
       "type": "cross_domain",
       "direction": "forward",
-      "description": "Grower accounts are the actors that submit captures.",
+      "description": "Each capture holds the id of the grower account of its grower. The organization filter of the capture list reads the grower account and its legacy `planter` row.",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:tree-management",
+      "target": "domain:capture-management",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "Tree registration and tree update write the tree id into a capture. Potential matching reads the location of the capture and the captures of each nearby tree. The seed tool inserts test captures.",
+      "weight": 0.8
+    },
+    {
+      "source": "domain:capture-management",
+      "target": "domain:tree-management",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "A capture update with a tree id makes the capture the latest capture of that tree.",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:capture-management",
+      "target": "domain:tagging",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "Capture tags link tags to captures. The capture list shows the tag names of each capture.",
+      "weight": 0.5
+    },
+    {
+      "source": "domain:tree-management",
+      "target": "domain:tagging",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "Tree tags link tags to trees.",
       "weight": 0.5
     }
   ],
