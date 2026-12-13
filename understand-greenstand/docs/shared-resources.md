@@ -47,7 +47,7 @@ need a Docker Hub login to work on a code repo.
 | treetracker-query-api | push, pull | [build workflow](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/treetracker-query-api-build-deploy-dev.yml#L57-L67), [manifest](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/deployment/base/deployment.yaml#L29) |
 | treetracker-tile-server | push, pull | [build workflow](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/.github/workflows/build-deploy.yml#L50-L59), [manifest](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/deployment/base/deployment.yaml#L39), [Dockerfile](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/Dockerfile#L1) |
 | treetracker-wallet-api | push, pull | [build workflow](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/.github/workflows/treetracker-wallet-api-build-deploy-dev.yml#L53-L63), [manifest](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/deployment/base/treetracker-wallet-api-deployment.yaml#L28) |
-| treetracker-web-map-client | push, pull | [build workflow](https://github.com/Greenstand/treetracker-web-map-client/blob/f2a9165/.github/workflows/dev-build-release.yaml#L87-L115), [manifest](https://github.com/Greenstand/treetracker-web-map-client/blob/f2a9165/deployment/base/deployment.yaml#L29), [test workflow](https://github.com/Greenstand/treetracker-web-map-client/blob/f2a9165/.github/workflows/deploy-main-channel-to-test.yaml#L61) |
+| treetracker-web-map-client | push, pull | [build workflow](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/dev-build-release.yaml#L92-L129), [manifest](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/deployment/base/deployment.yaml#L29) |
 
 <!-- END shared resource container-registry uses -->
 
@@ -70,9 +70,8 @@ The names that you see in the workflows and the manifests:
 | Image | `greenstand/treetracker-wallet-api` |
 | Image | `greenstand/treetracker-web-map-client` |
 | Image | `greenstand/treetracker-web-map-client-dev` |
-| Image | `greenstand/treetracker-web-map-client-test` |
 
-Each fact was checked at the snapshot of its code repo (generated 2026-09-02 to 2026-11-28).
+Each fact was checked at the snapshot of its code repo (generated 2026-09-02 to 2026-12-11).
 
 <!-- END shared resource container-registry names -->
 
@@ -80,8 +79,7 @@ Notes:
 
 - The image of treetracker-tile-server is `greenstand/treetracker-map-tile-server`, not the
   name of the repo.
-- treetracker-web-map-client also pushes an image for its dev channel, and a manual workflow
-  pushes one for its test channel. Docker Hub shows no public test image (checked 2026-10-23).
+- treetracker-web-map-client also pushes an image for its dev channel.
 - The Dockerfile of treetracker-tile-server starts from `greenstand/tile-server-base`. No code
   repo builds that image.
 - Two Airflow DAGs of treetracker-airflow-dags run jobs in the cluster from the image
@@ -123,7 +121,7 @@ repos use 2 of the 4 ways:
 | treetracker-query-api | deploy | [build workflow](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/treetracker-query-api-build-deploy-dev.yml#L100-L106), [deploy workflow&nbsp;1](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/deploy-test-env.yml#L35-L39), [deploy workflow&nbsp;2](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/deploy-prod-env.yml#L35-L39) |
 | treetracker-tile-server | deploy | [build workflow](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/.github/workflows/build-deploy.yml#L102-L106), [deploy workflow](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/.github/workflows/deploy-prod.yml#L36-L40) |
 | treetracker-wallet-api | deploy | [deploy workflow](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/.github/workflows/treetracker-wallet-api-deploy-prod.yml#L36-L42) |
-| treetracker-web-map-client | deploy | [deploy workflow](https://github.com/Greenstand/treetracker-web-map-client/blob/f2a9165/.github/workflows/deploy-main-channel-to-prod.yaml#L51-L57) |
+| treetracker-web-map-client | deploy | [build workflow](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/dev-build-release.yaml#L153-L161), [deploy workflow&nbsp;1](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/deploy.yaml#L112-L131), [deploy workflow&nbsp;2](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/deploy-main-channel-to-prod.yaml#L56-L66) |
 
 <!-- END shared resource clusters-and-deploys uses -->
 
@@ -146,7 +144,7 @@ The names that you see in the workflows (each secret is a GitHub secret):
 | Overlay | `deployment/overlays/production` |
 | Overlay | `deployment/overlays/test` |
 
-Each fact was checked at the snapshot of its code repo (generated 2026-09-02 to 2026-11-28).
+Each fact was checked at the snapshot of its code repo (generated 2026-09-02 to 2026-12-11).
 
 <!-- END shared resource clusters-and-deploys names -->
 
@@ -158,7 +156,7 @@ Notes:
   `deployment-main`, and `deployment-next`. A manual workflow deploys a prerelease of the
   channel alpha from `deployment-alpha`, and a prerelease of the channel next from
   `deployment-next`. No workflow uses `deployment-beta` or `deployment-main` (checked
-  2026-10-24).
+  2026-12-11).
 - In treetracker-api, treetracker-field-data, and treetracker-wallet-api, the manifests also
   hold a job that runs the database migrations after each deploy.
 

@@ -5,7 +5,7 @@
     "images-api": "9d761d1",
     "treetracker-wallet-api": "e95c15a",
     "treetracker-admin-api": "1f25d3e",
-    "treetracker-web-map-client": "f2a9165",
+    "treetracker-web-map-client": "755d690",
     "treetracker-tile-server": "b619c05",
     "treetracker-field-data": "8ffb53c",
     "treetracker-airflow-dags": "a537231",
@@ -71,14 +71,11 @@
          "path": "deployment/base/treetracker-wallet-api-deployment.yaml", "lines": "28",
          "names": [{"kind": "image", "name": "greenstand/treetracker-wallet-api"}]},
         {"repo": "treetracker-web-map-client", "use": "push", "label": "build workflow",
-         "path": ".github/workflows/dev-build-release.yaml", "lines": "87-115",
+         "path": ".github/workflows/dev-build-release.yaml", "lines": "92-129",
          "names": [{"kind": "secret", "name": "DOCKERHUB_USERNAME"}, {"kind": "secret", "name": "DOCKERHUB_TOKEN"}, {"kind": "image", "name": "greenstand/treetracker-web-map-client"}, {"kind": "image", "name": "greenstand/treetracker-web-map-client-dev"}]},
         {"repo": "treetracker-web-map-client", "use": "pull", "label": "manifest",
          "path": "deployment/base/deployment.yaml", "lines": "29",
-         "names": [{"kind": "image", "name": "greenstand/treetracker-web-map-client"}]},
-        {"repo": "treetracker-web-map-client", "use": "push", "label": "test workflow",
-         "path": ".github/workflows/deploy-main-channel-to-test.yaml", "lines": "61",
-         "names": [{"kind": "image", "name": "greenstand/treetracker-web-map-client-test"}]}
+         "names": [{"kind": "image", "name": "greenstand/treetracker-web-map-client"}]}
       ]
     },
     {
@@ -115,8 +112,14 @@
         {"repo": "treetracker-wallet-api", "use": "deploy", "label": "deploy workflow",
          "path": ".github/workflows/treetracker-wallet-api-deploy-prod.yml", "lines": "36-42",
          "names": [{"kind": "secret", "name": "DIGITALOCEAN_PRODUCTION_TOKEN"}, {"kind": "secret", "name": "PRODUCTION_CLUSTER_NAME"}, {"kind": "secret", "name": "K8S_NAMESPACE"}, {"kind": "overlay", "name": "deployment/overlays/production"}]},
+        {"repo": "treetracker-web-map-client", "use": "deploy", "label": "build workflow",
+         "path": ".github/workflows/dev-build-release.yaml", "lines": "153-161",
+         "names": [{"kind": "secret", "name": "DEV_DIGITALOCEAN_TOKEN"}, {"kind": "secret", "name": "DEV_CLUSTER_NAME"}, {"kind": "secret", "name": "K8S_NAMESPACE"}, {"kind": "overlay", "name": "deployment/overlays/development"}]},
         {"repo": "treetracker-web-map-client", "use": "deploy", "label": "deploy workflow",
-         "path": ".github/workflows/deploy-main-channel-to-prod.yaml", "lines": "51-57",
+         "path": ".github/workflows/deploy.yaml", "lines": "112-131",
+         "names": [{"kind": "secret", "name": "DIGITALOCEAN_PRODUCTION_TOKEN"}, {"kind": "secret", "name": "TEST_DIGITALOCEAN_TOKEN"}, {"kind": "secret", "name": "DEV_DIGITALOCEAN_TOKEN"}, {"kind": "secret", "name": "PRODUCTION_CLUSTER_NAME"}, {"kind": "secret", "name": "TEST_CLUSTER_NAME"}, {"kind": "secret", "name": "DEV_CLUSTER_NAME"}, {"kind": "secret", "name": "K8S_NAMESPACE"}]},
+        {"repo": "treetracker-web-map-client", "use": "deploy", "label": "deploy workflow",
+         "path": ".github/workflows/deploy-main-channel-to-prod.yaml", "lines": "56-66",
          "names": [{"kind": "secret", "name": "DIGITALOCEAN_PRODUCTION_TOKEN"}, {"kind": "secret", "name": "PRODUCTION_CLUSTER_NAME"}, {"kind": "secret", "name": "K8S_NAMESPACE"}, {"kind": "overlay", "name": "deployment/overlays/prod"}]}
       ]
     },
