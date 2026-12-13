@@ -37,6 +37,7 @@ Each repo needs **at least 2 reviewers**, so one can cover when another is busy.
 | Mobile | [treetracker-ios](https://github.com/Greenstand/treetracker-ios) | Grower app for iOS | `@alexcornforth` | |
 | Data ingest | [treetracker-field-data](https://github.com/Greenstand/treetracker-field-data) | Receives captures from phones | `@Kpoke` | |
 | Data ingest | [treetracker-airflow-dags](https://github.com/Greenstand/treetracker-airflow-dags) | Scheduled data jobs | `@Kpoke` | |
+| Data ingest | [treetracker-database](https://github.com/Greenstand/treetracker-database) | Shared database migrations | `@dadiorchen` | `@Huy-Nguyen-74` |
 | Infrastructure | [treetracker-infrastructure](https://github.com/Greenstand/treetracker-infrastructure) | Servers and clusters | `@dadiorchen`, `@mahdi2ba` | |
 | Docs | [greenstand-documentation](https://github.com/Greenstand/greenstand-documentation) | This documentation | `@Davidezrajay` | |
 
