@@ -223,6 +223,19 @@ Limits:
    or `ONBOARDING.md`. The deploy builds the landing page of the live site from the same
    `estate.json` (`.github/scripts/build-landing.mjs`), so the landing page needs no edit.
 
+   Besides the index, a new repo changes these pages:
+
+   - The [roadmap page](./roadmap.md) lists the repos of each area of `estate.json`. Run
+     `node .github/scripts/build-roadmap.mjs`. The `Estate index` check fails a pull request
+     if the page is stale.
+   - The ecosystem maps of [`ARCHITECTURE.md`](../ARCHITECTURE.md) show each code repo. For a
+     new code repo, add at least one edge with its evidence to
+     [`ecosystem.json`](../ecosystem.json). Add a `checkedAt` entry with the first 7 characters
+     of the snapshot commit. Then run `node .github/scripts/build-ecosystem-maps.mjs`. The
+     `Estate index` check fails a pull request if a code repo is on no map or has no `checkedAt`
+     entry. The check does not read the edited text of `ARCHITECTURE.md`. Update the count of
+     code repos at its top and the text next to each changed map yourself.
+
 7. Refresh the "Start here" and "Regenerating" sections of each per-repo `README.md`. Run:
 
    ```

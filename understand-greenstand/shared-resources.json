@@ -6,6 +6,7 @@
     "treetracker-wallet-api": "e95c15a",
     "treetracker-admin-api": "1f25d3e",
     "treetracker-web-map-client": "755d690",
+    "treetracker-web-map-api": "22add6a",
     "treetracker-tile-server": "b619c05",
     "treetracker-field-data": "8ffb53c",
     "treetracker-airflow-dags": "a537231",
@@ -70,6 +71,12 @@
         {"repo": "treetracker-wallet-api", "use": "pull", "label": "manifest",
          "path": "deployment/base/treetracker-wallet-api-deployment.yaml", "lines": "28",
          "names": [{"kind": "image", "name": "greenstand/treetracker-wallet-api"}]},
+        {"repo": "treetracker-web-map-api", "use": "push", "label": "build workflow",
+         "path": ".github/workflows/treetracker-api-build-deploy-dev.yml", "lines": "70-82",
+         "names": [{"kind": "secret", "name": "DOCKERHUB_USERNAME"}, {"kind": "secret", "name": "DOCKERHUB_TOKEN"}]},
+        {"repo": "treetracker-web-map-api", "use": "pull", "label": "manifest",
+         "path": "deployment/base/treetracker-webmap-api-deployment.yml", "lines": "29",
+         "names": [{"kind": "image", "name": "greenstand/treetracker-web-map-api"}]},
         {"repo": "treetracker-web-map-client", "use": "push", "label": "build workflow",
          "path": ".github/workflows/dev-build-release.yaml", "lines": "92-129",
          "names": [{"kind": "secret", "name": "DOCKERHUB_USERNAME"}, {"kind": "secret", "name": "DOCKERHUB_TOKEN"}, {"kind": "image", "name": "greenstand/treetracker-web-map-client"}, {"kind": "image", "name": "greenstand/treetracker-web-map-client-dev"}]},
@@ -112,6 +119,18 @@
         {"repo": "treetracker-wallet-api", "use": "deploy", "label": "deploy workflow",
          "path": ".github/workflows/treetracker-wallet-api-deploy-prod.yml", "lines": "36-42",
          "names": [{"kind": "secret", "name": "DIGITALOCEAN_PRODUCTION_TOKEN"}, {"kind": "secret", "name": "PRODUCTION_CLUSTER_NAME"}, {"kind": "secret", "name": "K8S_NAMESPACE"}, {"kind": "overlay", "name": "deployment/overlays/production"}]},
+        {"repo": "treetracker-web-map-api", "use": "deploy", "label": "build workflow",
+         "path": ".github/workflows/treetracker-api-build-deploy-dev.yml", "lines": "106-113",
+         "names": [{"kind": "secret", "name": "DEV_DIGITALOCEAN_TOKEN"}, {"kind": "secret", "name": "DEV_CLUSTER_NAME"}, {"kind": "secret", "name": "K8S_NAMESPACE"}, {"kind": "overlay", "name": "deployment/overlays/development"}]},
+        {"repo": "treetracker-web-map-api", "use": "deploy", "label": "deploy workflow",
+         "path": ".github/workflows/treetracker-webmap-server-deploy-dev.yml", "lines": "37-44",
+         "names": [{"kind": "secret", "name": "DIGITALOCEAN_TOKEN"}, {"kind": "secret", "name": "DEV_CLUSTER_NAME"}, {"kind": "overlay", "name": "deployment/overlays/development"}]},
+        {"repo": "treetracker-web-map-api", "use": "deploy", "label": "deploy workflow",
+         "path": ".github/workflows/treetracker-webmap-server-deploy-test.yml", "lines": "34-41",
+         "names": [{"kind": "secret", "name": "DIGITALOCEAN_TOKEN"}, {"kind": "secret", "name": "TEST_CLUSTER_NAME"}, {"kind": "overlay", "name": "deployment/overlays/test"}]},
+        {"repo": "treetracker-web-map-api", "use": "deploy", "label": "deploy workflow",
+         "path": ".github/workflows/treetracker-webmap-server-deploy-prod.yml", "lines": "34-41",
+         "names": [{"kind": "secret", "name": "DIGITALOCEAN_PRODUCTION_TOKEN"}, {"kind": "secret", "name": "PRODUCTION_CLUSTER_NAME"}, {"kind": "overlay", "name": "deployment/overlays/production"}]},
         {"repo": "treetracker-web-map-client", "use": "deploy", "label": "build workflow",
          "path": ".github/workflows/dev-build-release.yaml", "lines": "153-161",
          "names": [{"kind": "secret", "name": "DEV_DIGITALOCEAN_TOKEN"}, {"kind": "secret", "name": "DEV_CLUSTER_NAME"}, {"kind": "secret", "name": "K8S_NAMESPACE"}, {"kind": "overlay", "name": "deployment/overlays/development"}]},
@@ -156,7 +175,10 @@
          "names": [{"kind": "secret", "name": "database-connection"}]},
         {"repo": "treetracker-wallet-api", "use": "read", "label": "manifest",
          "path": "deployment/base/treetracker-wallet-api-deployment.yaml", "lines": "35-55",
-         "names": [{"kind": "secret", "name": "treetracker-wallet-jwt-keys"}, {"kind": "secret", "name": "treetracker-api-database-connection"}, {"kind": "secret", "name": "aws-s3"}]}
+         "names": [{"kind": "secret", "name": "treetracker-wallet-jwt-keys"}, {"kind": "secret", "name": "treetracker-api-database-connection"}, {"kind": "secret", "name": "aws-s3"}]},
+        {"repo": "treetracker-web-map-api", "use": "read", "label": "manifest",
+         "path": "deployment/overlays/development/dbconnection-sealed-secret.yaml", "lines": "4",
+         "names": [{"kind": "secret", "name": "dbconnection"}]}
       ]
     },
     {
@@ -183,7 +205,10 @@
          "names": [{"kind": "route", "name": "/tiles/"}]},
         {"repo": "treetracker-wallet-api", "use": "route", "label": "manifest",
          "path": "deployment/base/treetracker-wallet-api-mapping.yaml", "lines": "6",
-         "names": [{"kind": "route", "name": "/wallet/v2/"}]}
+         "names": [{"kind": "route", "name": "/wallet/v2/"}]},
+        {"repo": "treetracker-web-map-api", "use": "route", "label": "manifest",
+         "path": "deployment/base/treetracker-webmap-api-mapping.yml", "lines": "8",
+         "names": [{"kind": "route", "name": "/webmap/"}]}
       ]
     },
     {
@@ -255,7 +280,10 @@
          "names": [{"kind": "secret", "name": "treetracker-api-database-connection"}]},
         {"repo": "treetracker-wallet-api", "use": "write", "label": "manifest",
          "path": "deployment/base/treetracker-wallet-api-db-migration-job.yaml", "lines": "25-31",
-         "names": [{"kind": "secret", "name": "treetracker-api-database-connection"}, {"kind": "schema", "name": "wallet"}]}
+         "names": [{"kind": "secret", "name": "treetracker-api-database-connection"}, {"kind": "schema", "name": "wallet"}]},
+        {"repo": "treetracker-web-map-api", "use": "read", "label": "manifest",
+         "path": "deployment/base/treetracker-webmap-api-deployment.yml", "lines": "31-35",
+         "names": [{"kind": "secret", "name": "dbconnection"}]}
       ]
     },
     {
