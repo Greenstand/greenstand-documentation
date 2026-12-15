@@ -23,7 +23,7 @@ Each repo needs **at least 2 reviewers**, so one can cover when another is busy.
 | Area | Repo | What it is | Maintainers | Reviewers |
 | --- | --- | --- | --- | --- |
 | Core API | [treetracker-api](https://github.com/Greenstand/treetracker-api) | Captures and trees (core data) | `@Kpoke`, `@dadiorchen` | |
-| Core API | [treetracker-query-api](https://github.com/Greenstand/treetracker-query-api) | Read API for the map and apps | `@dadiorchen`, `@mahdi2ba` | |
+| Core API | [treetracker-query-api](https://github.com/Greenstand/treetracker-query-api) | Read API for the map and apps | `@dadiorchen`, `@mahdi2ba` | `@Huy-Nguyen-74` |
 | Core API | [images-api](https://github.com/Greenstand/images-api) | Resizes images | `@Kpoke` | |
 | Admin | ⭐ [treetracker-admin-api](https://github.com/Greenstand/treetracker-admin-api) | Admin panel backend | `@dadiorchen`, `@nmcharlton` | `@mmerlyn` |
 | Admin | ⭐ [treetracker-admin-client](https://github.com/Greenstand/treetracker-admin-client) | Admin panel screens | `@dadiorchen`, `@samwel141` | |
