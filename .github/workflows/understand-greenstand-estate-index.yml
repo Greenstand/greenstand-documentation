@@ -59,6 +59,10 @@ name: "Understand Greenstand: Estate index"
 # the commit, the commit is not the last change of the file there, the date or the license is
 # different, or marked counts a different number of items in a section. Fix the entry that the
 # error names, or move the snapshot (docs/regenerating.md, "Move the roadmap snapshot").
+# Also fails when the text copy of the 2026 rewind (docs/rewind-2026.md) is stale, or when
+# rewind-2026.json has an error, for example counts that do not add up. Fix: run
+# `node .github/scripts/build-rewind.mjs` and follow its errors. When a push or a pull request changes
+# rewind-2026.json or its build script, also fails when GitHub does not hold a proof link. Fix the link.
 # Also fails when a color of the site look (.github/scripts/site-colors.mjs) is missing or not
 # readable: a text color has a contrast below 4.5:1 on a background or on the parcel field, an
 # area color is near a state color, two area colors look alike, also for readers with red-green
@@ -142,6 +146,9 @@ jobs:
       - name: Check the roadmap page
         run: node .github/scripts/build-roadmap.mjs --check
 
+      - name: Check the 2026 rewind
+        run: node .github/scripts/build-rewind.mjs --check
+
       - name: Check the colors of the site look
         run: node .github/scripts/check-site-colors.mjs
 
@@ -201,6 +208,23 @@ jobs:
           else
             npm install --no-save --no-audit --no-fund marked@12
             node .github/scripts/build-roadmap.mjs --evidence
+          fi
+
+      # Only when the data of the 2026 rewind or its build script changes: the step reads GitHub. BASE
+      # as in the steps above; when it is not known (a new branch), the step runs.
+      - name: Check the proof links of the 2026 rewind on GitHub
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]] \
+            && git fetch --quiet --no-tags --depth=1 origin "$BASE" \
+            && git diff --quiet "$BASE" HEAD -- rewind-2026.json \
+              .github/scripts/build-rewind.mjs .github/scripts/estate.mjs; then
+            echo "the data of the 2026 rewind and its build script did not change since ${BASE:0:7}: no proof check"
+          else
+            node .github/scripts/build-rewind.mjs --evidence
           fi
 
       # Only when recognition.json changes: the step reads GitHub. BASE as in the steps above; when

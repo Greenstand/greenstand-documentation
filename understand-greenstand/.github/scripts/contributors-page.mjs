@@ -8,7 +8,7 @@
 // "How we count" and "About this data". Without JavaScript the switch does not show, and both
 // windows show, one after the other. The page shows the login only (no avatar), linked to the
 // GitHub profile.
-import { plural } from "./estate.mjs";
+import { MONTHS, plural } from "./estate.mjs";
 import { CODE_CHIP, PLATE_EDGE, READING_COLUMN, WIDE, esc, masthead, mastheadStyle, siteHead, siteStyle } from "./site-html.mjs";
 
 // The removal form of the contributors page. GitHub reads issue forms only from .github/ISSUE_TEMPLATE/
@@ -19,7 +19,6 @@ export const REMOVAL_FORM = "understand-greenstand-remove-me.yml";
 // reading column (READING_COLUMN), so the page has one right edge, as the text pages do (site-look
 // ticket 07).
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A date (UTC) in words: "3 November 2026", or "3 November" without the year.
 const day = (t, { year = true } = {}) => `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}${year ? ` ${t.getUTCFullYear()}` : ""}`;
 // The last day of a window: the window ends before its end time.

@@ -24,8 +24,9 @@ knowledge-graph viewer, an onboarding guide, a glossary, and a README. Cross-rep
 the whole system: the ecosystem maps, the shared-resource page, the estate glossary, the
 capture journey (one tree photo through the Greenstand system, in chapters: chapter 1 from the
 grower's phone to the grower's reward, chapter 2 onto the public web map, chapter 3 to an impact
-token in a wallet, chapter 4 into the data for organizations), and the roadmap page (the Greenstand
-roadmap at a snapshot, by the areas of the estate).
+token in a wallet, chapter 4 into the data for organizations), the roadmap page (the Greenstand
+roadmap at a snapshot, by the areas of the estate), and the 2026 rewind (the numbers of the year
+beside 2025, and the significant releases).
 
 Success: a new volunteer finds the right repo and understands the big picture without a
 maintainer's help.
@@ -40,9 +41,9 @@ best guess or when code does not work today.
 
 - A static GitHub Pages site, built by Node scripts in `.github/scripts/` (no framework). Pages:
   the landing page, markdown pages rendered by `render-md.mjs`, the capture journey page
-  (`capture-journey-page.mjs`), the roadmap page (`roadmap-page.mjs`), the moved pages, the
-  contributors page (`contributors-page.mjs`, built from public GitHub data on each deploy), and
-  one viewer per repo.
+  (`capture-journey-page.mjs`), the roadmap page (`roadmap-page.mjs`), the 2026 rewind
+  (`rewind-page.mjs`), the moved pages, the contributors page (`contributors-page.mjs`, built from
+  public GitHub data on each deploy), and one viewer per repo.
 - Each page but the contributors page also has a markdown text copy on GitHub; GitHub draws that
   copy with its own look.
 - Readers use light and dark color schemes; the site follows `prefers-color-scheme`.
@@ -50,8 +51,9 @@ best guess or when code does not work today.
 ## Capabilities and Constraints
 
 - Scope of the visual work (user, 2026-11-02): the built pages (landing, text pages, capture
-  journey, moved pages; the contributors page since 2026-11-03; the roadmap page since 2026-11-09). The knowledge-graph viewer is a third-party app (Understand-Anything,
-  changed only by a patch) and keeps its own theme.
+  journey, moved pages; the contributors page since 2026-11-03; the roadmap page since 2026-11-09;
+  the 2026 rewind since 2026-12-25). The knowledge-graph viewer is a third-party app
+  (Understand-Anything, changed only by a patch) and keeps its own theme.
 - No hosted third-party assets at run time: vendored files only, each hash-checked (as Mermaid
   is today).
 - Text follows ASD-STE100 (Simplified Technical English) and never uses the em dash.
@@ -69,7 +71,7 @@ environment-themed look (2026-11-02).
 
 - Android test screenshots of the Treetracker app and SVG drawings in `docs/capture-journey/`.
 - The data files `estate.json`, `ecosystem.json`, `shared-resources.json`,
-  `capture-journey.json`.
+  `capture-journey.json`, `rewind-2026.json`.
 - No photographs of trees, growers, or planting sites. Do not invent field photos or people.
 
 ## Product Principles

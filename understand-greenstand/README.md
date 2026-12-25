@@ -32,6 +32,9 @@ The [contributors page](https://greenstand.github.io/greenstand-documentation/co
 thanks the people who contributed to the public Greenstand repos this quarter. It is on the live
 site only.
 
+The [2026 rewind](./docs/rewind-2026.md) shows the numbers of the year beside 2025, and the
+significant releases.
+
 Each source repo also has one directory under [`repos/`](./repos/). A directory holds that
 repo's `knowledge-graph.json` plus rendered domain and onboarding markdown, produced by
 the [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) skill suite

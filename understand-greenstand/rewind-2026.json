@@ -1,0 +1,192 @@
+{
+  "year": 2026,
+  "to": "2026-12-24",
+  "numbers": {
+    "2025": {
+      "merged": 220,
+      "people": 48,
+      "newPeople": 32,
+      "activeRepos": 11,
+      "issuesOpened": 297,
+      "issuesClosed": 198,
+      "releases": 38,
+      "releaseRepos": 4,
+      "months": [
+        7,
+        16,
+        14,
+        19,
+        21,
+        16,
+        32,
+        12,
+        11,
+        29,
+        22,
+        21
+      ],
+      "repos": {
+        "treetracker-wallet-app": 123,
+        "treetracker-android": 26,
+        "treetracker-wallet-api": 22,
+        "treetracker-airflow-dags": 15,
+        "treetracker-admin-client": 11,
+        "treetracker-wallet-admin-client": 7,
+        "treetracker-blockchain-auth": 6,
+        "treetracker-blockchain-demo": 4,
+        "Greenstand-Overview": 3,
+        "treetracker-query-api": 2,
+        "treetracker-field-data": 1
+      }
+    },
+    "2026": {
+      "merged": 510,
+      "people": 39,
+      "newPeople": 25,
+      "activeRepos": 27,
+      "issuesOpened": 454,
+      "issuesClosed": 245,
+      "releases": 144,
+      "releaseRepos": 11,
+      "months": [
+        12,
+        10,
+        33,
+        40,
+        21,
+        42,
+        17,
+        18,
+        68,
+        60,
+        115,
+        74
+      ],
+      "repos": {
+        "treetracker-android": 112,
+        "treetracker-wallet-app": 109,
+        "treetracker-web-map-client": 64,
+        "treetracker-admin-client": 46,
+        "treetracker-wallet-api": 44,
+        "treetracker-tile-server": 27,
+        "treetracker-admin-api": 21,
+        "treetracker-query-api": 21,
+        "greenstand-documentation": 14,
+        "treetracker-infrastructure": 12,
+        "treetracker-wallet-admin-client": 7,
+        "treetracker-web-map-api": 7,
+        "bulk-pack-transformer": 4,
+        "treetracker": 4,
+        "treetracker-field-data": 3,
+        "Greenstand-Overview": 2,
+        "treetracker-airflow-dags": 2,
+        "treetracker-api": 2,
+        "bulk-pack-processor": 1,
+        "bulk-pack-transformer-v2": 1,
+        "meta-documentation": 1,
+        "treetracker-database": 1,
+        "treetracker-decisions": 1,
+        "treetracker-ios": 1,
+        "treetracker-ios-core": 1,
+        "treetracker-messaging-api": 1,
+        "treetracker-stakeholder-api": 1
+      }
+    }
+  },
+  "releases": [
+    {
+      "title": "Send tokens with a link or a QR code",
+      "area": "Wallet",
+      "state": "production",
+      "date": "2026-10-06",
+      "text": "A person can now send tokens to someone who has no wallet yet. The sender shares a link, or shows its QR code. The receiver opens the link, creates a wallet, and gets the tokens.",
+      "links": [
+        {
+          "text": "share link and QR code",
+          "url": "https://github.com/Greenstand/treetracker-wallet-app/pull/803"
+        }
+      ]
+    },
+    {
+      "title": "Edit a tree in the Treetracker Android app",
+      "area": "Mobile",
+      "state": "beta",
+      "date": "2026-10-26",
+      "text": "In the beta, a grower can open the trees on the phone and correct a note before the upload. The Portuguese texts that were missing are there too.",
+      "links": [
+        {
+          "text": "edit a tree",
+          "url": "https://github.com/Greenstand/treetracker-android/pull/1264"
+        },
+        {
+          "text": "Portuguese",
+          "url": "https://github.com/Greenstand/treetracker-android/pull/1275"
+        }
+      ]
+    },
+    {
+      "title": "One place to learn how the code works",
+      "area": null,
+      "state": "live",
+      "date": "2026-11-12",
+      "text": "These docs moved into the documentation repo of Greenstand. They give each documented repo an interactive map, an onboarding guide, and a glossary. Illustrated pages follow one tree photo through the whole system.",
+      "links": [
+        {
+          "text": "the move",
+          "url": "https://github.com/Greenstand/greenstand-documentation/pull/86"
+        }
+      ]
+    },
+    {
+      "title": "A view for organizations in the admin panel",
+      "area": "Admin",
+      "state": "beta",
+      "date": "2026-11-14",
+      "text": "In the beta, an organization can open the admin panel and see its own growers. A page to ask to join an organization is there too.",
+      "links": [
+        {
+          "text": "own growers",
+          "url": "https://github.com/Greenstand/treetracker-admin-client/pull/1306"
+        },
+        {
+          "text": "ask to join",
+          "url": "https://github.com/Greenstand/treetracker-admin-client/pull/1292"
+        }
+      ]
+    },
+    {
+      "title": "Tokens for contributors",
+      "area": "Wallet",
+      "state": "live",
+      "date": "2026-11-22",
+      "text": "Some issues of the wallet app now have a token label. When a contributor closes such an issue with a merged pull request, a bot asks for a wallet name and offers the tokens to that wallet. The contributor then accepts them.",
+      "links": [
+        {
+          "text": "how to claim a token",
+          "url": "https://github.com/Greenstand/treetracker-wallet-app/pull/936"
+        }
+      ]
+    },
+    {
+      "title": "Faster organization pages on the web map",
+      "area": "Web map",
+      "state": "production",
+      "date": "2026-12-11",
+      "text": "The pages and maps of organizations with many trees were slow, and some did not load. For one organization with about 188,000 trees, the close-up map tiles did not load before the change. After it, each took 5 to 7 seconds on the first request.",
+      "links": [
+        {
+          "text": "map tiles",
+          "url": "https://github.com/Greenstand/treetracker-tile-server/pull/145"
+        },
+        {
+          "text": "tile server v4.38.3",
+          "url": "https://github.com/Greenstand/treetracker-tile-server/releases/tag/v4.38.3"
+        },
+        {
+          "text": "query API v1.75.15",
+          "url": "https://github.com/Greenstand/treetracker-query-api/releases/tag/v1.75.15"
+        }
+      ]
+    }
+  ]
+}

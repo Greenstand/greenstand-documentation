@@ -37,6 +37,18 @@ word for word: do not edit the pinned copy or the text copy. To place a section 
 change the data file, then run `node .github/scripts/build-roadmap.mjs`. To follow a newer roadmap,
 [move the snapshot](./docs/regenerating.md#move-the-roadmap-snapshot).
 
+The 2026 rewind is generated from [`rewind-2026.json`](./rewind-2026.json). It has a text copy
+(`docs/rewind-2026.md`) and a page on the Pages site (`rewind-2026.html`). The numbers come from
+GitHub: do not edit them. To count again up to a later day, run the first command below with the
+last day that is over (UTC). It reads public data only. A person writes the releases: change them in
+the data file. Put no security fix in the rewind, and no link that leads to one. Then run the second
+command.
+
+```
+GITHUB_TOKEN="$(gh auth token)" node .github/scripts/build-rewind.mjs --collect 2026-12-31
+node .github/scripts/build-rewind.mjs
+```
+
 ## Change the docs
 
 These docs live in the folder `understand-greenstand/` of this repo,
@@ -57,6 +69,7 @@ commands of this guide from the folder.
    node .github/scripts/build-shared-resources.mjs --check
    node .github/scripts/build-capture-journey.mjs --check
    node .github/scripts/build-roadmap.mjs --check
+   node .github/scripts/build-rewind.mjs --check
    node .github/scripts/build-glossary.mjs --check
    node .github/scripts/build-repo-readmes.mjs --check
    node .github/scripts/build-onboarding.mjs --check
@@ -84,6 +97,14 @@ commands of this guide from the folder.
 
    ```
    GITHUB_TOKEN="$(gh auth token)" node .github/scripts/build-roadmap.mjs --evidence
+   ```
+
+   If you change `rewind-2026.json`, also run the command below. It checks on GitHub that each
+   linked pull request was merged, and each linked release was published, in 2026 and not after the
+   date of its entry. The pull request runs it too.
+
+   ```
+   GITHUB_TOKEN="$(gh auth token)" node .github/scripts/build-rewind.mjs --evidence
    ```
 
    Thirteen drawings of the capture journey are in the site look: `bundle-chain.svg` and
