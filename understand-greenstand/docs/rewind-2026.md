@@ -6,7 +6,21 @@ This is the text copy of the page for GitHub. The page with the seedlings is on 
 
 ![Young trees in the dark soil of a field. Behind them, two people walk between old trees, and the sun is low.](./rewind-2026/young-trees-low-sun.webp)
 
-Greenstand merged 510 pull requests in 2026. That is 2.3 times the 220 of 2025. Thank you to each person who made one.
+This is the year of Greenstand, in the field and in the code. Thank you to each person who took part.
+
+## The year in the field
+
+The numbers count from 1 January to 24 December 2026.
+
+- **526,010** trees captured
+- **688** planters
+- **38** organizations
+- **4,157** wallets created
+- **2,389,669** tokens created
+
+## The year in code
+
+Greenstand merged 510 pull requests in 2026. That is 2.3 times the 220 of 2025.
 
 Both years count from 1 January to 24 December, so the comparison is equal.
 
@@ -96,6 +110,8 @@ Proof: [map tiles](https://github.com/Greenstand/treetracker-tile-server/pull/14
 
 ## How we count
 
+- **Trees, planters, and organizations:** The trees that people captured with the Treetracker app in the year. A tree that is not active in the database does not count. Each planter and each organization has at least one of these trees.
+- **Wallets and tokens:** The wallets and the tokens that were created in the year. Most of these tokens stand for trees of earlier years, so there are more tokens than trees.
 - **Merged pull requests:** Pull requests that were merged in the public repos of Greenstand, into any branch. Pull requests by bots do not count.
 - **First merged pull request:** The person had no merged pull request in a public Greenstand repo before that year.
 - **Releases:** Releases on the GitHub pages of the public repos. Pre-releases count too. Some repos make a release after each merge, so a high number does not mean large changes. A repo that makes no releases on GitHub, for example the Android app, is not in this number.

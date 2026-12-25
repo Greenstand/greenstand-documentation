@@ -38,11 +38,13 @@ change the data file, then run `node .github/scripts/build-roadmap.mjs`. To foll
 [move the snapshot](./docs/regenerating.md#move-the-roadmap-snapshot).
 
 The 2026 rewind is generated from [`rewind-2026.json`](./rewind-2026.json). It has a text copy
-(`docs/rewind-2026.md`) and a page on the Pages site (`rewind-2026.html`). The numbers come from
-GitHub: do not edit them. To count again up to a later day, run the first command below with the
-last day that is over (UTC). It reads public data only. A person writes the releases: change them
-in the data file. `photo` there names the image of the banner, which is from greenstand.org. Put no
-security fix in the rewind, and no link that leads to one. Then run the second command.
+(`docs/rewind-2026.md`) and a page on the Pages site (`rewind-2026.html`). The numbers of the code
+come from GitHub: do not edit them. To count again up to a later day, run the first command below
+with the last day that is over (UTC). It reads public data only. The numbers of the field (`field`)
+come from the Greenstand database: a maintainer counts them up to the same day, by the rules in
+"How we count" on the page. A person writes the releases: change them in the data file. `photo`
+there names the image of the banner, which is from greenstand.org. Put no security fix in the
+rewind, and no link that leads to one. Then run the second command.
 
 ```
 GITHUB_TOKEN="$(gh auth token)" node .github/scripts/build-rewind.mjs --collect 2026-12-31
