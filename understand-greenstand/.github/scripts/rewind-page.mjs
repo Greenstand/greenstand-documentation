@@ -5,7 +5,7 @@
 // dark mode. Its opening is 2 trees of lights, one for each year, at one scale: each light is one
 // merged pull request in the color of its area. The table below has the same numbers in words.
 import { MONTHS, noBreakDate } from "./estate.mjs";
-import { BULB, HORIZON, SPARK, firework, garland, stars, treeOfLights, treeWidth } from "./rewind-art.mjs";
+import { BULB, HORIZON, SPARK, firework, stars, treeOfLights, treeWidth } from "./rewind-art.mjs";
 import { FESTIVE } from "./site-colors.mjs";
 import { CHIP_STYLE, PAGE_END_STYLE, TEXT_STYLE, WIDE, areaStyle, esc, siteHead, siteStyle } from "./site-html.mjs";
 
@@ -101,20 +101,19 @@ const PAGE_STYLE = `${CHIP_STYLE}
   .nb { white-space: nowrap; }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* The scene: the sky, the garland, the title, and the 2 trees on the hill. --foot is the height of the ground
+  /* The scene: the sky, the title, and the 2 trees on the hill. --foot is the height of the ground
      under the trees: the captions (--caption), the hint (--hint), and a padding. */
   .scene { --caption: 5.6rem; --hint: 3.4rem; --foot: calc(var(--caption) + var(--hint) + 1.6rem); --glow: clamp(8rem, 27vw, 22rem);
     position: relative; isolation: isolate; overflow: hidden; background: var(--stars) center top, var(--night); }
-  .scene::before { content: ""; display: block; height: clamp(2.6rem, 6vw, 5.25rem); background: var(--garland) center top / auto 100% repeat-x; }
   .scene::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: var(--foot); background: var(--ground); }
-  .scene .back { box-sizing: border-box; max-width: 76rem; margin-inline: auto; padding: .9rem 1.25rem 0; font: 500 .98rem/1.3 var(--display); font-stretch: 87.5%; }
+  .scene .back { box-sizing: border-box; max-width: 76rem; margin-inline: auto; padding: 1.6rem 1.25rem 0; font: 500 .98rem/1.3 var(--display); font-stretch: 87.5%; }
   /* A star behind a letter looks like an accent, so the text of the sky has a plain ground. */
   .scene .back a, .scene .words, .sky > :is(h2, p), .months .is b { background: var(--night); }
   .scene .back a { display: inline-block; padding-block: .15rem; color: var(--ink); text-decoration-color: transparent; }
   .scene .back a:hover { text-decoration-color: currentColor; }
   .scene .stage { display: grid; grid-template-columns: minmax(0, var(--before)) minmax(0, var(--now)); align-items: end; max-width: 76rem; margin-inline: auto;
     padding: 0 1.25rem 1.6rem; box-sizing: border-box; }
-  .scene .words { grid-column: 1 / -1; justify-self: start; margin-bottom: 5.5rem; }
+  .scene .words { grid-column: 1 / -1; justify-self: start; box-shadow: -.8rem 0 var(--night), .8rem 0 var(--night); margin-bottom: 5.5rem; }
   .scene h1 { max-width: 10em; margin: 1.4rem 0 1rem; font-size: clamp(1.8rem, 9.2vw, 4.2rem); font-weight: 820; font-stretch: 112%; line-height: .98;
     letter-spacing: -.03em; }
   .scene h1 b { color: var(--gold); font-weight: inherit; }
@@ -153,7 +152,7 @@ const PAGE_STYLE = `${CHIP_STYLE}
   @keyframes open { from { opacity: 0; transform: scale(.15); } }
 
   /* The text below the scene, in one column in the middle. */
-  main { max-width: none; padding: 0 1.25rem; }
+  main { max-width: none; padding: 0 1.25rem 2.5rem; }
   main > * { margin-inline: auto; }
   h2 { margin-block: 4.5rem 1rem; padding-top: 0; border-top: 0; font-size: clamp(1.8rem, 1.5rem + 1.2vw, 2.4rem); font-weight: 780;
     font-stretch: 108%; letter-spacing: -.015em; }
@@ -216,16 +215,13 @@ const PAGE_STYLE = `${CHIP_STYLE}
   .how dt { margin-top: .9rem; font: 600 1.02rem/1.3 var(--display); font-stretch: 87.5%; }
   .how dd { margin: .2rem 0 0; }
 ${PAGE_END_STYLE}
-  /* The page ends as it starts: the garland. */
-  .last { height: clamp(2.6rem, 6vw, 5.25rem); margin-top: 3rem; background: var(--garland) center top / auto 100% repeat-x; }
-
   @media (forced-colors: active) {
     .tree, .bulb, .spark, .chip, .months .pair > span, .key .dot { forced-color-adjust: none; }
-    .scene, .sky, .last, .scene .back a, .scene .words, .sky > :is(h2, p), .months .is b { background: none; } .scene::before, .scene::after, .horizon { display: none; } }
+    .scene, .sky, .scene .back a, .scene .words, .sky > :is(h2, p), .months .is b { background: none; } .scene::after, .horizon { display: none; } }
   /* Paper: dark text on white, with the trees, the rockets, and the bulbs in their colors. */
   @media print {
     :root:root { color-scheme: light; --ground: #fff; --night: #fff; --ink: #1b2420; --muted: #56625a; --link: #2c5d84; --gold: #7a5a12; --coral: #9e3f4b; --line: #c5cec3; --edge: #56625a; }
-    .scene, .sky { background: none; } .scene::before, .scene::after, .horizon, .burst, .last { display: none; }
+    .scene, .sky { background: none; } .scene::after, .horizon, .burst { display: none; }
     .tree, .bulb, .spark, .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .releases > li, .months, tr { break-inside: avoid; } }`;
 
@@ -275,8 +271,6 @@ ${list.map((r) => `<tr><th scope="row">${r.label}</th><td>${count(r.a)}</td><td 
 <p class="proof">Proof: ${proofs(r)}</p>
 </li>`;
   };
-  const { ink, evergreen, other: orchid, ...flags } = FESTIVE.areas;
-  const paper = garland([flags.cropland, flags.shrub, evergreen, FESTIVE.texts.coral, flags.wetland, FESTIVE.texts.gold, orchid, flags.deciduous], FESTIVE.texts.ink);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -289,7 +283,7 @@ ${siteHead(".").replace(/(name="theme-color" content=")[^"]*/g, `$1${FESTIVE.bac
 ${siteStyle(".")}
 ${TEXT_STYLE}
 ${PAGE_STYLE}
-  :root { --garland: ${paper}; --stars: ${stars(FESTIVE.texts.ink)}; }
+  :root { --stars: ${stars(FESTIVE.texts.ink)}; }
 </style>
 </head>
 <body>
@@ -330,7 +324,6 @@ ${w.how.map(([t, d]) => `<dt>${t}</dt><dd>${esc(d).replace("the contributors pag
 </dl>
 <footer class="page-end"><p>The numbers come from <a href="https://github.com/${org}">the public repos of Greenstand on GitHub</a>.${copyUrl ? ` <a href="${esc(copyUrl)}">Read the text copy of this page on GitHub</a>.` : ""}</p></footer>
 </main>
-<div class="last" aria-hidden="true"></div>
 </body>
 </html>
 `;
