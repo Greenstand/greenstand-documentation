@@ -13,8 +13,8 @@ This is the year of Greenstand, in the field and in the code. Thank you to each 
 The numbers count from 1 January to 24 December 2026.
 
 - **526,010** trees captured
-- **688** planters
-- **38** organizations
+- **688** planters with new trees
+- **38** organizations with new trees
 - **4,157** wallets created
 - **2,389,669** tokens created
 

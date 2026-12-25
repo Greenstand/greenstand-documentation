@@ -32,8 +32,8 @@ export const MEASURES = [
 // compare them with the year before.
 export const FIELD = [
   { key: "trees", label: "trees captured" },
-  { key: "planters", label: "planters" },
-  { key: "organizations", label: "organizations" },
+  { key: "planters", label: "planters with new trees" },
+  { key: "organizations", label: "organizations with new trees" },
   { key: "wallets", label: "wallets created" },
   { key: "tokens", label: "tokens created" },
 ];
@@ -153,7 +153,7 @@ const PAGE_STYLE = `
   .seedling, .seedlings { fill: var(--area); }
 
   /* The numbers of the field: one row on a wide screen, one line for each number on a narrow one. */
-  .tally { display: grid; grid: auto auto / auto-flow; justify-content: space-between; margin: 0 0 1.2rem; padding: 0; list-style: none; }
+  .tally { display: grid; grid: auto auto / auto-flow; justify-content: space-between; column-gap: 1.5rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }
   .tally li { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-items: baseline; margin: 0; }
   .tally b { font: 700 clamp(2.1rem, 1rem + 2.6vw, 3rem)/1.05 var(--display); font-stretch: 75%; font-variant-numeric: tabular-nums; }
   .tally span { font: 600 1.05rem/1.3 var(--display); font-stretch: 87.5%; }
