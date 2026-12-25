@@ -2,7 +2,7 @@
 // drawing is SVG in the page, in the festive colors of site-colors.mjs.
 // - The trees of lights: one tree for each year, one light for each merged pull request, in the
 //   color of its area. The lights have one density, so the size of a crown follows its count.
-// - The fireworks, the garland, and the horizon are decoration. They show no number.
+// - The fireworks, the stars, and the horizon are decoration. They show no number.
 
 const round = (n) => Number(n.toFixed(3));
 // A small seeded random source: each build draws the same page.
@@ -104,21 +104,8 @@ export function firework({ x, y, r, color, seed, i = 0 }) {
   return `<g class="burst" style="--spark: var(--${color}); --i: ${i}; transform-origin: ${x}px ${y}px"><path d="${tails.join("")}" stroke-width="${round(r * 0.022)}"/><path d="${heads.join("")}" stroke-width="${round(r * 0.075)}"/></g>`;
 }
 
-// The garland: paper flags on a string that hangs. One tile repeats along the top of the page. An
-// image cannot read the custom properties of the page, so it gets the colors as they are.
-export function garland(colors, string) {
-  const [w, sag] = [60 * colors.length, 30];
-  const y = (x) => 6 + sag * 4 * (x / w) * (1 - x / w);
-  const flags = colors.map((c, i) => {
-    const [a, b] = [60 * i + 9, 60 * i + 51];
-    const m = (a + b) / 2;
-    return `<path fill="${c}" d="M${a} ${round(y(a))}L${b} ${round(y(b))}L${round(b - 1)} ${round(y(b) + 42)}L${m} ${round(y(m) + 30)}L${round(a + 1)} ${round(y(a) + 42)}Z"/>`;
-  });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 84" width="${w}" height="84">${flags.join("")}<path fill="none" stroke="${string}" stroke-width="2.5" d="M0 6Q${w / 2} ${6 + sag * 2} ${w} 6"/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
-// The stars: a tile of small dots that repeats over the sky.
+// The stars: a tile of small dots that repeats over the sky. An image cannot read the custom
+// properties of the page, so it gets the color as it is.
 export function stars(color) {
   const next = random(41);
   const dots = Array.from({ length: 34 }, () => `<circle cx="${round(next() * 520)}" cy="${round(next() * 520)}" r="${round(0.6 + next() * 1.1)}"/>`);
