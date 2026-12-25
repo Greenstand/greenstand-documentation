@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-09T12:00:00.000Z",
+  "generatedAt": "2026-12-25T12:00:00.000Z",
   "title": "Design System: understand-greenstand site look",
   "extensions": {
     "colorMeta": {
@@ -612,7 +612,7 @@
       },
       "label-table": {
         "displayName": "Label (table)",
-        "purpose": "The table heads of a text page and of the At a glance table of the roadmap page, on the surface."
+        "purpose": "The table heads of a text page, of the At a glance table of the roadmap page, and of the tables of the 2026 rewind page, on the surface."
       },
       "subtitle": {
         "displayName": "Subtitle",
@@ -653,13 +653,33 @@
       "label-count": {
         "displayName": "Label (count)",
         "purpose": "The item count in the summary of a fold of the roadmap page, muted, after a middle dot (“· 3 items”)."
+      },
+      "numeral-year": {
+        "displayName": "Numeral (year)",
+        "purpose": "The count of 2025 above its bar in the change map of the 2026 rewind page."
+      },
+      "numeral-year-current": {
+        "displayName": "Numeral (this year)",
+        "purpose": "The count of 2026 above its bar in the change map of the 2026 rewind page."
+      },
+      "numeral-month": {
+        "displayName": "Numeral (month)",
+        "purpose": "The count above a month bar of 2026 on the 2026 rewind page."
+      },
+      "numeral-figure": {
+        "displayName": "Numeral (figure)",
+        "purpose": "The figures of the numbers table of the 2026 rewind page. The figures of 2026 have a weight of 680."
+      },
+      "title-release": {
+        "displayName": "Title (release)",
+        "purpose": "The h3 of a release entry of the 2026 rewind page."
       }
     },
     "shadows": [
       {
         "name": "ink-edge",
         "value": "inset 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent)",
-        "purpose": "The 1px ink outline on every area fill (strip cells, mark cells, chips). An outline, not an elevation."
+        "purpose": "The 1px ink outline on every area fill (strip cells, mark cells, chips, and the parts of a bar of the change map). An outline, not an elevation."
       },
       {
         "name": "diagram-scroll-shadows",
@@ -756,7 +776,7 @@
       "name": "Area Chip and Heading",
       "kind": "chip",
       "refersTo": "area-chip",
-      "description": "The 3px area-color rule, the chip, and the heading that open an area section. The chip rule is `CHIP_STYLE` in `site-html.mjs`, shared by the landing page and the roadmap page.",
+      "description": "The 3px area-color rule, the chip, and the heading that open an area section. The chip rule is `CHIP_STYLE` in `site-html.mjs`, shared by the landing page, the roadmap page, and the 2026 rewind page.",
       "html": "<section class=\"ds-area\" style=\"--area: var(--c-shrub)\"><h2><i class=\"ds-chip\" aria-hidden=\"true\"></i>Admin</h2></section>",
       "css": ":host { --ground: #f3f5f0; --surface: #e8ece5; --ink: #1b2420; --muted: #56625a; --link: #2c5d84; --line: #c5cec3; --edge: color-mix(in srgb, #1b2420 25%, transparent); --display: \"Archivo\", system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", sans-serif; --c-ink: #1b2420; --c-evergreen: #35614e; --c-cropland: #92600d; --c-shrub: #bba25b; --c-wetland: #6f9db3; --c-deciduous: #6c8951; --c-mixed-forest: #b1bd97; --c-bare-ground: #7c796e; } @media (prefers-color-scheme: dark) { :host { --ground: #131915; --surface: #1b231e; --ink: #e2e8e0; --muted: #9aa79e; --link: #8fb9d9; --line: #2e3a33; --edge: color-mix(in srgb, #e2e8e0 25%, transparent); --c-ink: #e2e8e0; --c-evergreen: #33634d; --c-cropland: #916618; --c-shrub: #b49e56; --c-wetland: #7fb0c6; --c-deciduous: #49854f; --c-mixed-forest: #b1b38e; --c-bare-ground: #858377; } } .ds-area { padding-top: .9rem; border-top: 3px solid var(--area); background: var(--ground); color: var(--ink); } .ds-area h2 { margin: 0; font: 660 1.45rem/1.15 var(--display); } .ds-chip { display: inline-block; width: .8em; height: .8em; margin-right: .45em; vertical-align: -.02em; background: var(--area); box-shadow: inset 0 0 0 1px var(--edge); }"
     },
@@ -804,7 +824,7 @@
       "name": "Text-Page Masthead",
       "kind": "nav",
       "refersTo": "back-link",
-      "description": "The estate mark in small over the back links: a band at the top on a narrow screen, the legend rail on a wide screen. `masthead(areas, parts, current)` writes it and `mastheadStyle(column)` gives its style; the capture journey page, the contributors page, and the moved pages use the same masthead. On a one-repo page the estate mark shows the locator. In print, the mark cells keep their area colors.",
+      "description": "The estate mark in small over the back links: a band at the top on a narrow screen, the legend rail on a wide screen. `masthead(areas, parts, current)` writes it and `mastheadStyle(column)` gives its style; the capture journey page, the contributors page, the moved pages, and the 2026 rewind page use the same masthead. On a one-repo page the estate mark shows the locator. In print, the mark cells keep their area colors.",
       "html": "<header class=\"ds-tmast\"><div class=\"ds-tmark\" aria-hidden=\"true\"><span class=\"ds-tgroup\" style=\"--area: var(--c-evergreen); --n: 3\"><i class=\"ds-here\"></i><i></i><i></i></span><span class=\"ds-tgroup\" style=\"--area: var(--c-cropland); --n: 3\"><i></i><i></i><i></i></span><span class=\"ds-tgroup\" style=\"--area: var(--c-shrub); --n: 2\"><i></i><i></i></span><span class=\"ds-tgroup\" style=\"--area: var(--c-wetland); --n: 2\"><i></i><i></i></span><span class=\"ds-tgroup\" style=\"--area: var(--c-mixed-forest); --n: 2\"><i></i><i></i></span><span class=\"ds-tgroup\" style=\"--area: var(--c-ink); --n: 1\"><i></i></span></div><nav class=\"ds-tnav\"><a href=\"#\">&larr; Viewer</a><a href=\"#\">All viewers</a></nav></header>",
       "css": ":host { --ground: #f3f5f0; --surface: #e8ece5; --ink: #1b2420; --muted: #56625a; --link: #2c5d84; --line: #c5cec3; --edge: color-mix(in srgb, #1b2420 25%, transparent); --display: \"Archivo\", system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", sans-serif; --c-ink: #1b2420; --c-evergreen: #35614e; --c-cropland: #92600d; --c-shrub: #bba25b; --c-wetland: #6f9db3; --c-deciduous: #6c8951; --c-mixed-forest: #b1bd97; --c-bare-ground: #7c796e; } @media (prefers-color-scheme: dark) { :host { --ground: #131915; --surface: #1b231e; --ink: #e2e8e0; --muted: #9aa79e; --link: #8fb9d9; --line: #2e3a33; --edge: color-mix(in srgb, #e2e8e0 25%, transparent); --c-ink: #e2e8e0; --c-evergreen: #33634d; --c-cropland: #916618; --c-shrub: #b49e56; --c-wetland: #7fb0c6; --c-deciduous: #49854f; --c-mixed-forest: #b1b38e; --c-bare-ground: #858377; } } .ds-tmast { padding: 1.25rem; background: var(--ground); border-bottom: 1px solid var(--line); } .ds-tmark { display: flex; gap: 3px; width: 8.5rem; height: .55rem; margin-bottom: .75rem; } .ds-tgroup { display: flex; flex: var(--n) 1 0; gap: 1px; min-width: 0; } .ds-tmark i { flex: 1 1 0; min-width: 0; background: var(--area); box-shadow: inset 0 0 0 1px var(--edge); -webkit-print-color-adjust: exact; print-color-adjust: exact; } .ds-tnav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font: 500 .98rem/1.3 var(--display); font-stretch: 87.5%; } .ds-tnav a { display: inline-block; padding-block: .15rem; color: var(--ink); text-decoration: none; } .ds-tnav a:hover { text-decoration: underline; text-decoration-color: var(--line); } .ds-tnav a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; } .ds-tmark i.ds-here { outline: 2px solid var(--ink); outline-offset: 1px; }"
     },
@@ -875,7 +895,7 @@
   ],
   "narrative": {
     "northStar": "The Land-Cover Map",
-    "overview": "The site reads as a land-cover classification map of the code estate. Each area of repos is a land-cover class. Each class has one flat, muted area color. The snapshot commit is the scene date. The reader sees the whole estate in one estate strip, learns the area key, follows the numbered Start here path, and then finds a repo entry with its proof links.\n\nThe site look is calm and dense. The page is a mineral ground with evergreen-black ink. Hairline rules divide the content. The parcel field, the faint ink boundaries of made-up field parcels, lies behind the legend rail. It is decoration, not data. Apart from the link blue, the area colors are the only saturated colors on the page, and they fill shapes only. The pages follow the color scheme of the reader, so each color is a pair: one value for light, one value for dark (the `-dark` tokens). The site look refuses the GitHub-clone docs look (the former look) and the stock eco template: no leaf art, no gradients, no drop shadows, no Greenstand logo.\n\nScope of this record: every page that the site scripts make is in the site look. These pages are the landing page, the text pages, the capture journey pages, the contributors page, the moved pages, and the roadmap page. The shared base is the colors in `.github/scripts/site-colors.mjs` and these parts of `.github/scripts/site-html.mjs`: `siteStyle`, `siteHead`, the estate mark (`estateMark(areas, current)`, `areaGroup`, `areaStyle`), the masthead (`masthead`, `mastheadStyle`), the reading column (`READING_COLUMN`), the content column of the capture journey page (`CONTENT_COLUMN`), the plate edge (`PLATE_EDGE`), the inline code chip (`CODE_CHIP`), the state marks (`STATE_STYLE`), the rules of running text (`TEXT_STYLE`), the area chip (`CHIP_STYLE`), the page footer (`PAGE_END_STYLE`), and the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field). The parcel field is also in the shared base (`.github/scripts/build-parcel-field.mjs` writes `art/parcel-field.svg`). `build-landing.mjs` writes the landing page. `render-md.mjs` writes the text pages: the ecosystem maps, the shared-resource page, the estate glossary, the volunteer guide, and the onboarding guide, the README, and the glossary of each repo. `capture-journey-page.mjs` holds the capture journey page of each chapter, and `build-capture-journey.mjs --site` writes them: `capture-journey.html` for chapter 1 and `capture-journey-<id>.html` for a later chapter (`capture-journey-web-map.html` for chapter 2, `capture-journey-token.html` for chapter 3, and `capture-journey-organizations.html` for chapter 4). `build-moved.mjs` writes the moved pages: a moved page is at the former name of a repo and sends the reader to the new name. `roadmap-page.mjs` holds the roadmap page, and `build-roadmap.mjs --site` writes it (`roadmap.html`). The roadmap page shows the Greenstand roadmap by the areas of the estate. Its text copy for GitHub is `docs/roadmap.md`. Every page shows the parcel field. The former look (`BASE_STYLE`) is not in the build any more.",
+    "overview": "The site reads as a land-cover classification map of the code estate. Each area of repos is a land-cover class. Each class has one flat, muted area color. The snapshot commit is the scene date. The reader sees the whole estate in one estate strip, learns the area key, follows the numbered Start here path, and then finds a repo entry with its proof links.\n\nThe site look is calm and dense. The page is a mineral ground with evergreen-black ink. Hairline rules divide the content. The parcel field, the faint ink boundaries of made-up field parcels, lies behind the legend rail. It is decoration, not data. Apart from the link blue, the area colors are the only saturated colors on the page, and they fill shapes only. The pages follow the color scheme of the reader, so each color is a pair: one value for light, one value for dark (the `-dark` tokens). The site look refuses the GitHub-clone docs look (the former look) and the stock eco template: no leaf art, no gradients, no drop shadows, no Greenstand logo.\n\nScope of this record: every page that the site scripts make is in the site look. These pages are the landing page, the text pages, the capture journey pages, the contributors page, the moved pages, the roadmap page, and the 2026 rewind page. The shared base is the colors in `.github/scripts/site-colors.mjs` and these parts of `.github/scripts/site-html.mjs`: `siteStyle`, `siteHead`, the estate mark (`estateMark(areas, current)`, `areaGroup`, `areaStyle`), the masthead (`masthead`, `mastheadStyle`), the reading column (`READING_COLUMN`), the content column of the capture journey page (`CONTENT_COLUMN`), the plate edge (`PLATE_EDGE`), the inline code chip (`CODE_CHIP`), the state marks (`STATE_STYLE`), the rules of running text (`TEXT_STYLE`), the area chip (`CHIP_STYLE`), the page footer (`PAGE_END_STYLE`), and the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field). The parcel field is also in the shared base (`.github/scripts/build-parcel-field.mjs` writes `art/parcel-field.svg`). `build-landing.mjs` writes the landing page. `render-md.mjs` writes the text pages: the ecosystem maps, the shared-resource page, the estate glossary, the volunteer guide, and the onboarding guide, the README, and the glossary of each repo. `capture-journey-page.mjs` holds the capture journey page of each chapter, and `build-capture-journey.mjs --site` writes them: `capture-journey.html` for chapter 1 and `capture-journey-<id>.html` for a later chapter (`capture-journey-web-map.html` for chapter 2, `capture-journey-token.html` for chapter 3, and `capture-journey-organizations.html` for chapter 4). `build-moved.mjs` writes the moved pages: a moved page is at the former name of a repo and sends the reader to the new name. `roadmap-page.mjs` holds the roadmap page, and `build-roadmap.mjs --site` writes it (`roadmap.html`). The roadmap page shows the Greenstand roadmap by the areas of the estate. Its text copy for GitHub is `docs/roadmap.md`. `rewind-page.mjs` holds the 2026 rewind page, and `build-rewind.mjs --site` writes it from `rewind-2026.json` (`rewind-2026.html`). The page shows the numbers of 2026 beside 2025, and the significant releases. Its text copy for GitHub is `docs/rewind-2026.md`. Every page shows the parcel field. The former look (`BASE_STYLE`) is not in the build any more.",
     "keyCharacteristics": [
       "A mineral ground, an ink text color, and water blue for links only, from one data module of [light, dark] pairs.",
       "Eight area colors (seven land-cover classes and ink for Organization) that fill cells, chips, and rules, never text.",
@@ -886,12 +906,13 @@
       "The estate strip as the signature: a picture on a phone, a row of links on a wider page, an upright legend in the legend rail on a wide screen. The other pages show it small, as the estate mark in the masthead. On a one-repo page, the locator outlines the cell of that repo.",
       "The capture journey as an ink track: one square station for each stage. A best guess has a hatch, and a part that does not work has a cross.",
       "Diagrams on a plate in the surface color, with each repo node in a tint of its area color.",
-      "The roadmap page: one group section for each area in its area color, and each section of the source as a fold with its item count."
+      "The roadmap page: one group section for each area in its area color, and each section of the source as a fold with its item count.",
+      "The 2026 rewind page: the change map, with one bar for each year at one scale, split by the area colors."
     ],
     "rules": [
       {
         "name": "The One Color, One Job Rule",
-        "body": "An area color marks its area and nothing else. It fills cells, chips, rules, and tints. It never colors text. Water blue is for links only. The state colors are for states only.",
+        "body": "An area color marks its area and nothing else. It fills cells, chips, bars, rules, and tints. It never colors text. Water blue is for links only. The state colors are for states only.",
         "section": "colors"
       },
       {
@@ -982,8 +1003,8 @@
     ],
     "dos": [
       "Do take every color from `BACKGROUNDS`, `TEXTS`, `STATES`, `LINES`, and `AREA_COLORS` in `site-colors.mjs`, as a [light, dark] pair, through the CSS custom properties of `siteStyle`.",
-      "Do define every custom property that a page uses. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs`, `build-moved.mjs`, `build-contributors.mjs`, and `build-roadmap.mjs --site` fail when a page uses a custom property that nothing defines (`undefinedProperties` in `site-html.mjs`; the check skips scripts).",
-      "Do let a page build fail when a file that the page loads is missing. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs --site`, `build-moved.mjs`, and `build-roadmap.mjs --site` check the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field) and show every missing file at once. `render-md.mjs` also checks Mermaid for a page with a diagram. The contributors page is built in a job with no site (`build-contributors.mjs --out`), so `build-landing.mjs` checks its files: it fails when the page, the font, or the parcel field is missing from the site.",
+      "Do define every custom property that a page uses. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs`, `build-moved.mjs`, `build-contributors.mjs`, `build-roadmap.mjs --site`, and `build-rewind.mjs --site` fail when a page uses a custom property that nothing defines (`undefinedProperties` in `site-html.mjs`; the check skips scripts).",
+      "Do let a page build fail when a file that the page loads is missing. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs --site`, `build-moved.mjs`, `build-roadmap.mjs --site`, and `build-rewind.mjs --site` check the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field) and show every missing file at once. `render-md.mjs` also checks Mermaid for a page with a diagram. The contributors page is built in a job with no site (`build-contributors.mjs --out`), so `build-landing.mjs` checks its files: it fails when the page, the font, or the parcel field is missing from the site.",
       "Do write the estate mark with `estateMark`, `areaGroup`, and `areaStyle` from `site-html.mjs`. On each page but the landing page, write the masthead with `masthead` and its style with `mastheadStyle`, which gives the estate mark its size. On a one-repo page, give the repo name as `current`, so the estate mark shows the locator. The landing page gives the estate mark its size in its own style.",
       "Do take the diagram colors from `site-colors.mjs` through the Mermaid `themeVariables`, and change the tint of a repo node only in `DIAGRAM_NODE_TINT`.",
       "Do give an element its area color with `--area: var(--c-<color>)`, from the `\"color\"` of its area in `estate.json`.",

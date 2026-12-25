@@ -301,6 +301,14 @@ export const ROADMAP_DATA = "roadmap.json";
 export const ROADMAP_COPY = "docs/roadmap.md";
 export const SOURCES = "sources";
 
+// The data file of the 2026 rewind, and its text copy for GitHub. build-rewind.mjs builds the text
+// copy and the page of the Pages site (rewind-2026.html) from the data file.
+export const REWIND_DATA = "rewind-2026.json";
+export const REWIND_COPY = "docs/rewind-2026.md";
+
+// The names of the months, for a date in words on a page.
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 // The data file of the capture journey, the text copy of chapter 1 for GitHub, and the image
 // directory. build-capture-journey.mjs builds the text copy and the page of the Pages site of each
 // chapter from the data file, and checks all of the data file.

@@ -23,6 +23,8 @@ on:
       - "understand-greenstand/docs/shared-resources.md"
       - "understand-greenstand/docs/roadmap.md"
       - "understand-greenstand/roadmap.json"
+      - "understand-greenstand/docs/rewind-2026.md"
+      - "understand-greenstand/rewind-2026.json"
       - "understand-greenstand/sources/**"
       - "understand-greenstand/capture-journey.json"
       - "understand-greenstand/docs/capture-journey/**"
@@ -32,9 +34,11 @@ on:
       - "understand-greenstand/.github/scripts/build-landing.mjs"
       - "understand-greenstand/.github/scripts/build-moved.mjs"
       - "understand-greenstand/.github/scripts/build-parcel-field.mjs"
+      - "understand-greenstand/.github/scripts/build-rewind.mjs"
       - "understand-greenstand/.github/scripts/build-roadmap.mjs"
       - "understand-greenstand/.github/scripts/estate.mjs"
       - "understand-greenstand/.github/scripts/render-md.mjs"
+      - "understand-greenstand/.github/scripts/rewind-page.mjs"
       - "understand-greenstand/.github/scripts/roadmap-page.mjs"
       - "understand-greenstand/.github/scripts/roadmap-source.mjs"
       - "understand-greenstand/.github/scripts/site-colors.mjs"
@@ -300,6 +304,9 @@ jobs:
           # The roadmap page (roadmap.html, roadmap-page.mjs), built from roadmap.json and the pinned
           # copy of the roadmap, linked from the landing page and README.md (Start here step 4).
           node .github/scripts/build-roadmap.mjs --site "$OUT"
+          # The 2026 rewind (rewind-2026.html, rewind-page.mjs), built from rewind-2026.json, linked
+          # from the landing page and README.md.
+          node .github/scripts/build-rewind.mjs --site "$OUT"
           # Moved pages: the old subpath of a renamed repo sends readers to the new subpath.
           node .github/scripts/build-moved.mjs "$OUT"
           # The contributors page of the contributors job: the recognition of the last quarter and

@@ -38,6 +38,8 @@ function sitePath(path) {
   // The text copy of the roadmap page: on the site, a link to it opens the page that
   // build-roadmap.mjs writes.
   if (path === "docs/roadmap.md") return "roadmap.html";
+  // The text copy of the 2026 rewind: build-rewind.mjs writes its page.
+  if (path === "docs/rewind-2026.md") return "rewind-2026.html";
   // The text copy of a chapter of the capture journey (chapterPageOf of estate.mjs, the rule of the
   // chapter file names): on the site, a link to it opens the illustrated page of the chapter, which
   // build-capture-journey.mjs writes.

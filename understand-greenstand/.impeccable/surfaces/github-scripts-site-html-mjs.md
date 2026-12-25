@@ -2,13 +2,15 @@
 version: 1
 slug: "github-scripts-site-html-mjs"
 primary_target: ".github/scripts/site-html.mjs"
-related_targets: [".github/scripts/build-landing.mjs",".github/scripts/render-md.mjs",".github/scripts/capture-journey-page.mjs",".github/scripts/build-moved.mjs",".github/scripts/contributors-page.mjs"]
+related_targets: [".github/scripts/build-landing.mjs",".github/scripts/render-md.mjs",".github/scripts/capture-journey-page.mjs",".github/scripts/build-moved.mjs",".github/scripts/contributors-page.mjs",".github/scripts/roadmap-page.mjs",".github/scripts/rewind-page.mjs"]
 ---
 
 # Surface brief: the built pages of the Pages site
 
 Scope: the landing page, the markdown pages (`render-md.mjs`), the capture journey page, the
-contributors page (`contributors-page.mjs`, since 2026-11-03), and the moved pages. Not the knowledge-graph viewer (third-party; keeps its theme). Mode: Read.
+contributors page (`contributors-page.mjs`, since 2026-11-03), the roadmap page (`roadmap-page.mjs`, since
+2026-11-09), the moved pages, and the 2026 rewind (`rewind-page.mjs`, since 2026-12-25). Not the
+knowledge-graph viewer (third-party; keeps its theme). Mode: Read.
 
 Audience and job: new volunteer developers find the right repo, its viewer, and its onboarding
 guide, and understand how the repos work together. Second: maintainers. The words, links, data,
@@ -98,6 +100,11 @@ every map shows at its size at 1280 px. On the user's word, the 3 ceiling points
 built too: the locator (an ink outline on the repo cell of the estate mark on a one-repo page), the
 snapshot line as a display-face label, and PLATE_EDGE (a 1px neatline on each plate but the image
 plates, whose images have their own frames). Firefox and WebKit draw the drawing font (checked).
+
+Built 2026-12-25 (the 2026 rewind): `build-rewind.mjs --site` writes `rewind-2026.html` from
+`rewind-2026.json`. The page opens with the change map: 2 bars at one scale, one for each year,
+split by the area colors. The area table, the numbers table, the month bars, and the release
+entries follow in the reading column. The page has no motion.
 
 ## Direction contract
 

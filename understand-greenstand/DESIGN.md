@@ -172,6 +172,40 @@ typography:
     lineHeight: 1.45
     fontFeature: "\"tnum\""
     fontVariation: "\"wdth\" 87.5"
+  numeral-year:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "1.7rem"
+    fontWeight: 680
+    lineHeight: 1
+    fontFeature: "\"tnum\""
+    fontVariation: "\"wdth\" 75"
+  numeral-year-current:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "clamp(2.6rem, 1.9rem + 3vw, 4.2rem)"
+    fontWeight: 720
+    lineHeight: 1
+    letterSpacing: "-0.02em"
+    fontFeature: "\"tnum\""
+    fontVariation: "\"wdth\" 75"
+  numeral-month:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: 1
+    fontFeature: "\"tnum\""
+    fontVariation: "\"wdth\" 75"
+  numeral-figure:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "1.12rem"
+    fontWeight: 500
+    lineHeight: 1.4
+    fontFeature: "\"tnum\""
+    fontVariation: "\"wdth\" 75"
+  title-release:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "1.3rem"
+    fontWeight: 660
+    lineHeight: 1.15
   mono:
     fontFamily: "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "0.86em"
@@ -374,7 +408,7 @@ The site reads as a land-cover classification map of the code estate. Each area 
 
 The site look is calm and dense. The page is a mineral ground with evergreen-black ink. Hairline rules divide the content. The parcel field, the faint ink boundaries of made-up field parcels, lies behind the legend rail. It is decoration, not data. Apart from the link blue, the area colors are the only saturated colors on the page, and they fill shapes only. The pages follow the color scheme of the reader, so each color is a pair: one value for light, one value for dark (the `-dark` tokens). The site look refuses the GitHub-clone docs look (the former look) and the stock eco template: no leaf art, no gradients, no drop shadows, no Greenstand logo.
 
-Scope of this record: every page that the site scripts make is in the site look. These pages are the landing page, the text pages, the capture journey pages, the contributors page, the moved pages, and the roadmap page. The shared base is the colors in `.github/scripts/site-colors.mjs` and these parts of `.github/scripts/site-html.mjs`: `siteStyle`, `siteHead`, the estate mark (`estateMark(areas, current)`, `areaGroup`, `areaStyle`), the masthead (`masthead`, `mastheadStyle`), the reading column (`READING_COLUMN`), the content column of the capture journey page (`CONTENT_COLUMN`), the plate edge (`PLATE_EDGE`), the inline code chip (`CODE_CHIP`), the state marks (`STATE_STYLE`), the rules of running text (`TEXT_STYLE`), the area chip (`CHIP_STYLE`), the page footer (`PAGE_END_STYLE`), and the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field). The parcel field is also in the shared base (`.github/scripts/build-parcel-field.mjs` writes `art/parcel-field.svg`). `build-landing.mjs` writes the landing page. `render-md.mjs` writes the text pages: the ecosystem maps, the shared-resource page, the estate glossary, the volunteer guide, and the onboarding guide, the README, and the glossary of each repo. `capture-journey-page.mjs` holds the capture journey page of each chapter, and `build-capture-journey.mjs --site` writes them: `capture-journey.html` for chapter 1 and `capture-journey-<id>.html` for a later chapter (`capture-journey-web-map.html` for chapter 2, `capture-journey-token.html` for chapter 3, and `capture-journey-organizations.html` for chapter 4). `build-moved.mjs` writes the moved pages: a moved page is at the former name of a repo and sends the reader to the new name. `roadmap-page.mjs` holds the roadmap page, and `build-roadmap.mjs --site` writes it (`roadmap.html`). The roadmap page shows the Greenstand roadmap by the areas of the estate. Its text copy for GitHub is `docs/roadmap.md`. Every page shows the parcel field. The former look (`BASE_STYLE`) is not in the build any more.
+Scope of this record: every page that the site scripts make is in the site look. These pages are the landing page, the text pages, the capture journey pages, the contributors page, the moved pages, the roadmap page, and the 2026 rewind page. The shared base is the colors in `.github/scripts/site-colors.mjs` and these parts of `.github/scripts/site-html.mjs`: `siteStyle`, `siteHead`, the estate mark (`estateMark(areas, current)`, `areaGroup`, `areaStyle`), the masthead (`masthead`, `mastheadStyle`), the reading column (`READING_COLUMN`), the content column of the capture journey page (`CONTENT_COLUMN`), the plate edge (`PLATE_EDGE`), the inline code chip (`CODE_CHIP`), the state marks (`STATE_STYLE`), the rules of running text (`TEXT_STYLE`), the area chip (`CHIP_STYLE`), the page footer (`PAGE_END_STYLE`), and the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field). The parcel field is also in the shared base (`.github/scripts/build-parcel-field.mjs` writes `art/parcel-field.svg`). `build-landing.mjs` writes the landing page. `render-md.mjs` writes the text pages: the ecosystem maps, the shared-resource page, the estate glossary, the volunteer guide, and the onboarding guide, the README, and the glossary of each repo. `capture-journey-page.mjs` holds the capture journey page of each chapter, and `build-capture-journey.mjs --site` writes them: `capture-journey.html` for chapter 1 and `capture-journey-<id>.html` for a later chapter (`capture-journey-web-map.html` for chapter 2, `capture-journey-token.html` for chapter 3, and `capture-journey-organizations.html` for chapter 4). `build-moved.mjs` writes the moved pages: a moved page is at the former name of a repo and sends the reader to the new name. `roadmap-page.mjs` holds the roadmap page, and `build-roadmap.mjs --site` writes it (`roadmap.html`). The roadmap page shows the Greenstand roadmap by the areas of the estate. Its text copy for GitHub is `docs/roadmap.md`. `rewind-page.mjs` holds the 2026 rewind page, and `build-rewind.mjs --site` writes it from `rewind-2026.json` (`rewind-2026.html`). The page shows the numbers of 2026 beside 2025, and the significant releases. Its text copy for GitHub is `docs/rewind-2026.md`. Every page shows the parcel field. The former look (`BASE_STYLE`) is not in the build any more.
 
 **Key Characteristics:**
 - A mineral ground, an ink text color, and water blue for links only, from one data module of [light, dark] pairs.
@@ -387,6 +421,7 @@ Scope of this record: every page that the site scripts make is in the site look.
 - The capture journey as an ink track: one square station for each stage. A best guess has a hatch, and a part that does not work has a cross.
 - Diagrams on a plate in the surface color, with each repo node in a tint of its area color.
 - The roadmap page: one group section for each area in its area color, and each section of the source as a fold with its item count.
+- The 2026 rewind page: the change map, with one bar for each year at one scale, split by the area colors.
 
 ## Colors
 
@@ -406,7 +441,7 @@ The area colors. `estate.json` gives each area a `"color"` (the area color name)
 - **Bare Ground Taupe** (`bare-ground`): Infrastructure.
 - **Ink** (the `ink` text color, `--c-ink`): Organization, the area of Greenstand's own documents, not code. It is the same value as the text ink. Start here has no repos, so it has no area color.
 
-Area colors fill the estate strip cells, the estate mark cells, the area chips, the 3px top rule of each area section, and the 14% tint of a target repo entry. On the roadmap page, an area color fills the chip and the 3px top rule of the group section of its area, and the chip before the area name in the At a glance table. In a diagram, the node of a repo has a fill of its area color at the node tint (`DIAGRAM_NODE_TINT`, 30%) mixed with the ground, and a 1.5px border in its area color. Readers with red-green color blindness can tell the area colors apart (see the Color-Blind Key Rule).
+Area colors fill the estate strip cells, the estate mark cells, the area chips, the 3px top rule of each area section, and the 14% tint of a target repo entry. On the roadmap page, an area color fills the chip and the 3px top rule of the group section of its area, and the chip before the area name in the At a glance table. On the 2026 rewind page, an area color fills the part of its area in each bar of the change map, the chip in the area table and in a release entry, and the 3px top rule of a release entry. In a diagram, the node of a repo has a fill of its area color at the node tint (`DIAGRAM_NODE_TINT`, 30%) mixed with the ground, and a 1.5px border in its area color. Readers with red-green color blindness can tell the area colors apart (see the Color-Blind Key Rule).
 
 ### Tertiary
 The state colors (`STATES`). A state color is the color of a state. The state colors are text colors. They also paint the state marks and the border of a flag. Each one is for its state only.
@@ -417,16 +452,16 @@ A state never shows by its state color alone: a best guess also has a hatch, and
 
 ### Neutral
 - **Mineral Ground** (`ground`): the page background, the `html` background, the browser bar color (`theme-color`), the scrollbar track, and the fill of the diagram nodes and clusters. On the capture journey page, it is the fill of a station, the color of a station number and of a station icon on hover, and the background of the sticky bar. In a drawing in the site look: the fill of a step box, of the cloud, and of the cylinder, and the color of a step numeral.
-- **Field Surface** (`surface`): a field on the page. The Start here field and the welcome plate of the contributors page use it. On a text page, the inline code, the code blocks, the table heads, the quotes, and the diagram plates use it. It is also the background of the edge labels in a diagram. On the capture journey page, the image plate of a stage and the inline code use it. On the contributors page and on a moved page, the inline code uses it. It is the background of a drawing in the site look.
-- **Evergreen-Black Ink** (`ink`): body text, headings, the jump links, the back links, the rail names, the "you are here" outline, the locator outline on the estate mark, the 2px rule above a text-page h2, and the labels of the diagram nodes. On the capture journey page: the track line, the station borders and icons, the station fill on hover, the fill of a station number, the 2px rule above a stage, the border of a bar dot, and the fill of the current bar dot. In a drawing in the site look: the titles and the squares of the step numbers. On the roadmap page: the 2px rule above a group section that is not an area, and the fold marker on hover.
-- **Lichen Muted** (`muted`): secondary text: the Start here intro, the snapshot label, the "Go deeper" line, the path numerals, the area keys in the legend rail, the list markers, and the quote text. In a diagram, it is the color of the lines and of the node borders. On the capture journey page: the chapter line, the subtitle, the legend, the stage labels, the captions, the marker of a "For developers" box, the text "No public issue yet.", and the footer. On the roadmap page: the credit line, the repos line and the note of a group section, the fold marker, the item count of a fold, and the footer. Muted has a second job as a fill: the done dots of the sticky bar (fill and border). In a drawing in the site look: the other lines of text, the borders of the boxes, the lines, and the arrow heads.
-- **Hairline** (`line`): the neatline of each plate in the surface color (`PLATE_EDGE`), 1px rules between entries, the masthead rule on narrow pages, the jump-link border, the rail-edge hairline (a fixed 1px rule at the edge of the legend rail on a wide screen), the table row rules, the `hr` rule, the hover underline of a back link, the cluster borders of a diagram, and the scrollbar thumb. On the capture journey page: the rule below the sticky bar, the hover underline of a station label, the border of a drawing, the border of a "For developers" box, and the rule above the footer. On the roadmap page: the rules between the folds, and the rule above the footer.
+- **Field Surface** (`surface`): a field on the page. The Start here field and the welcome plate of the contributors page use it. On a text page, the inline code, the code blocks, the table heads, the quotes, and the diagram plates use it. It is also the background of the edge labels in a diagram. On the capture journey page, the image plate of a stage and the inline code use it. On the contributors page and on a moved page, the inline code uses it. On the 2026 rewind page, the table heads use it, and it fills the part of the other repos in each bar of the change map. It is the background of a drawing in the site look.
+- **Evergreen-Black Ink** (`ink`): body text, headings, the jump links, the back links, the rail names, the "you are here" outline, the locator outline on the estate mark, the 2px rule above a text-page h2, and the labels of the diagram nodes. On the capture journey page: the track line, the station borders and icons, the station fill on hover, the fill of a station number, the 2px rule above a stage, the border of a bar dot, and the fill of the current bar dot. In a drawing in the site look: the titles and the squares of the step numbers. On the roadmap page: the 2px rule above a group section that is not an area, and the fold marker on hover. On the 2026 rewind page: the month bars of 2026, the base line of the month bars, and the 2px rule above each h2 and above a release entry with no area.
+- **Lichen Muted** (`muted`): secondary text: the Start here intro, the snapshot label, the "Go deeper" line, the path numerals, the area keys in the legend rail, the list markers, and the quote text. In a diagram, it is the color of the lines and of the node borders. On the capture journey page: the chapter line, the subtitle, the legend, the stage labels, the captions, the marker of a "For developers" box, the text "No public issue yet.", and the footer. On the roadmap page: the credit line, the repos line and the note of a group section, the fold marker, the item count of a fold, and the footer. On the 2026 rewind page: the period line, the month names, the outline of the month bars of 2025, the proof line of a release entry, and the footer. Muted has a second job as a fill: the done dots of the sticky bar (fill and border). In a drawing in the site look: the other lines of text, the borders of the boxes, the lines, and the arrow heads.
+- **Hairline** (`line`): the neatline of each plate in the surface color (`PLATE_EDGE`), 1px rules between entries, the masthead rule on narrow pages, the jump-link border, the rail-edge hairline (a fixed 1px rule at the edge of the legend rail on a wide screen), the table row rules, the `hr` rule, the hover underline of a back link, the cluster borders of a diagram, and the scrollbar thumb. On the capture journey page: the rule below the sticky bar, the hover underline of a station label, the border of a drawing, the border of a "For developers" box, and the rule above the footer. On the roadmap page: the rules between the folds, and the rule above the footer. On the 2026 rewind page: the table row rules, and the rule above the footer.
 - **Ink Edge** (`edge`): a 1px inset outline in 25% ink on each area fill. It has a second job: a 1px inset outline (`outline-offset: -1px`) on a phone screenshot of the capture journey page.
 - **Ink Selection** (`selection`): the background of selected text, an 18% ink tint. Selected text stays ink.
 - **Parcel Ink** (`parcel-field`): the color of the parcel field and of nothing else. It is the ink at an ink share of 11.5% in light mode and 9.1% in dark mode (`PARCEL_FIELD_INK_SHARE`), mixed with transparent in sRGB. The mask of the field takes this color, so one file serves light and dark.
 
 ### Named Rules
-**The One Color, One Job Rule.** An area color marks its area and nothing else. It fills cells, chips, rules, and tints. It never colors text. Water blue is for links only. The state colors are for states only.
+**The One Color, One Job Rule.** An area color marks its area and nothing else. It fills cells, chips, bars, rules, and tints. It never colors text. Water blue is for links only. The state colors are for states only.
 
 **The Two Backgrounds Rule.** Each text color has a contrast of 4.5:1 or more on each background (the ground and the surface), in light and in dark mode. `.github/scripts/check-site-colors.mjs` enforces it in CI. Add a new text color to `TEXTS` in `site-colors.mjs`, so that CI checks it.
 
@@ -497,6 +532,15 @@ On the roadmap page:
 - **Label**: the best-guess tag (600, .82rem, width 87.5%, in the best-guess color).
 - The credit line is .92rem and muted. The lede and the snapshot line are body text.
 
+On the 2026 rewind page:
+- **Display (text page)**: the h1. **Headline (text page)**: the h2 of each part.
+- **Numeral (year)** (680, 1.7rem, 1, width 75%, tabular, ink): the count of 2025 above its bar.
+- **Numeral (this year)** (720, `clamp(2.6rem, 1.9rem + 3vw, 4.2rem)`, 1, -0.02em, width 75%, tabular, ink): the count of 2026 above its bar. The words after each count are Archivo 600, 1rem, 1.2, width 87.5%.
+- **Numeral (figure)** (500, 1.12rem, 1.4, width 75%, tabular): the figures of the numbers table. The figures of 2026 have a weight of 680.
+- **Numeral (month)** (600, .75rem, 1, width 75%, tabular): the count above a month bar of 2026.
+- **Title (release)** (660, 1.3rem, 1.15): the h3 of a release entry. The state line under it is Archivo 600, .92rem, 1.4, width 87.5%, tabular.
+- **Label (table)**: the table heads. The lede is 1.15rem, in ink. The proof line is .92rem and muted.
+
 In a drawing in the site look (all text in the drawing font, with `text-rendering: geometricPrecision`):
 - **Drawing title** (600, 18px, ink): the title of a step, and the name of the cloud, of the cylinder, and of a dashed box.
 - **Drawing line** (400, 15.5px, muted): the other lines. A repo name is a drawing line too, not monospace, as the repo nodes of the diagrams. An ink drawing line (the same face and size, in ink) gives a value of a drawn screen (for example "Wallet: Example Org") or the lead line of a drawing (for example "At the approval:").
@@ -535,7 +579,7 @@ Difference from the direction contract: the contract FORM names a dense two-colu
 
 ### Text pages
 
-A text page has two layouts. Each child of `main` is border-box and at most 44rem wide (the reading column, `READING_COLUMN`). `mastheadStyle(READING_COLUMN)` in `site-html.mjs` gives the masthead and the page grid. `TEXT_STYLE` in `site-html.mjs` gives the rules of running text: the padding of `main`, the headings, the lists, code, the table, quotes, rules, and the reading column. The text pages and the roadmap page take these rules from `TEXT_STYLE`.
+A text page has two layouts. Each child of `main` is border-box and at most 44rem wide (the reading column, `READING_COLUMN`). `mastheadStyle(READING_COLUMN)` in `site-html.mjs` gives the masthead and the page grid. `TEXT_STYLE` in `site-html.mjs` gives the rules of running text: the padding of `main`, the headings, the lists, code, the table, quotes, rules, and the reading column. The text pages, the roadmap page, and the 2026 rewind page take these rules from `TEXT_STYLE`.
 
 - **Narrow screen (`NARROW`):** the masthead is a band at the top, over a 1px hairline. It holds the estate mark (8.5rem x .55rem) over the back links, in one row that wraps. Its padding is 1.25rem, and its side padding grows (`max(1.25rem, calc((100% - 44rem) / 2))`), so the estate mark and the back links align with the reading column. The parcel field lies under the masthead only. `main` has a padding of 1.5rem 1.25rem 5rem, and the reading column is in the center.
 - **Wide screen (`WIDE`):** the body is a grid of the legend rail (`var(--rail)`) and the content column. The legend rail is sticky at the top, with a padding of 2.4rem 1.5rem 2rem 2rem and no hairline below it. It holds the estate mark (100% of the rail up to 13.5rem, x .75rem) over the back links, one under the other. The parcel field lies under the legend rail. `main` is at most 64rem, with a padding of 1.25rem `clamp(1.5rem, 4vw, 4.5rem)` 5rem. The children of `main` start at the left.
@@ -577,6 +621,17 @@ The roadmap page uses the masthead, the page grid, and the rules of running text
 - **Narrow table (screen below 30rem):** the At a glance table fits the screen, with no sideways scroll at 320px. The cell text is .92rem, the cell padding is .5rem .4rem, the first and the last column have no outer padding, and the column of the section names uses auto hyphens. In the first column, a long name wraps beside its chip.
 - **Print:** every fold is open in print. After the print, each fold is as it was.
 
+### 2026 rewind page
+
+The 2026 rewind page (`rewind-page.mjs`) uses the masthead, the page grid, and the rules of running text of the text pages (`mastheadStyle(READING_COLUMN)` and `TEXT_STYLE`). Thus it has the reading column (44rem) and one right edge. The content column holds, in order: the title, the lede, the change map, the area table, the period line, the numbers table, the month bars, the release entries, "How we count", and the footer. The page has no motion.
+
+- **The change map:** 2 bars, 2025 above 2026, as 2 scenes of the same ground. The bars have one scale: the length is the count of merged pull requests, and the bar of the busier year fills the reading column. The area colors split each bar, in the order of `estate.json`. The part of the other repos is last, in the surface color. Each part has the ink edge. A bar is `clamp(2.6rem, 2rem + 2.4vw, 4.4rem)` high, with its count above it. The bars are hidden from screen readers, because the area table gives the same numbers in words. In print and in forced colors, the bars keep their colors.
+- **The area table:** one row for each area with a merged pull request, in the order of the bars: the chip and the area name, 2025, 2026, and the change. The other repos are not an area, so their row has an empty place of the chip, and the names align.
+- **The numbers table:** one row for each number, with the same columns. In both tables the figures are at the right, and the figures of 2026 are bolder.
+- **The month bars:** 12 columns with 2 bars each, 2px apart, on a 1px ink line. 2025 is a 1px muted outline, and 2026 is an ink fill with its count above it. The bars use no area color, because they do not show areas. A key follows the bars. A hidden text gives the 2 counts of each month to screen readers.
+- **The release entries:** an ordered list in the order of the dates. An entry has a 3px top rule in its area color, the title, the state line (the chip, the area name, the state, and the date), the text, and the proof links. An entry with no area has a 2px ink rule and no chip. The layout is the same on a phone and on a wide screen.
+- **Narrow table (screen below 30rem):** the side padding of the cells is .4rem, the first and the last column have no outer padding, and the row names are .92rem. A table that is too wide scrolls in its own box.
+
 ### Named Rules
 **The 24 px Target Rule.** A strip cell is a link only where it can be 24px wide. Below that width, the strip is the estate mark: a picture with no links and no words, hidden from screen readers. Do not hard-code the width; compute it from the repo counts and test it on the masthead container, not on the page. In the legend rail each row is at least `max(1.5rem, 24px)` high, so the rail always has links.
 
@@ -603,7 +658,7 @@ Motion is small and has one job: it shows which cell is under the pointer or the
 
 ## Shapes
 
-All corners are square (radius 0). Area fills are plain rectangles: strip cells, mark cells, and chips (0.8em squares). Rules are straight: 1px hairlines between entries, around the jump links, and at the edge of the legend rail, and a 3px rule in the area color above each area section. The parcel field has two marks only: straight boundaries with round joins, and round points in rows. The plates (the Start here field, the code blocks, the quotes, the diagram plates, and the welcome plate) are square surface fields with the 1px neatline. The inline code chip and the table heads are square surface fields with no border. A quote has no rule at its side. The h2 has a 2px ink rule above it. Table rows and `hr` are 1px hairlines. A repo node of a diagram has a 1.5px border in its area color. On the capture journey page, the stations, the station numbers, the bar dots, the state marks, the flags, the image plates (with no neatline), and the "For developers" boxes are square. The track line and the station borders are 1.5px ink. A flag has a 1px border in its state color. A stage has a 2px ink rule above it, as the text-page h2. A drawing in the site look is square too. Its step boxes, its cloud, and its cylinder (a store of data) have a ground fill and a 1.5 muted border. Its lines and arrow heads are muted, at a width of 2. A dashed border (`stroke-dasharray: 6 5`) marks a step outside the Greenstand system or an older path. A token in a drawing is a tag shape: a ground box with a pointed left end, a 1.5 ink border, and a muted hole. It is not a coin, because a token is not money. The icons of the stations are line drawings with square corners: a `rect` in `ICONS` has no `rx`. On the roadmap page, 1px hairlines divide the folds, and the fold marker is a solid .75rem triangle. A group section of an area has a 3px rule in its area color. A group section that is not an area has a 2px ink rule, as the text-page h2.
+All corners are square (radius 0). Area fills are plain rectangles: strip cells, mark cells, and chips (0.8em squares). Rules are straight: 1px hairlines between entries, around the jump links, and at the edge of the legend rail, and a 3px rule in the area color above each area section. The parcel field has two marks only: straight boundaries with round joins, and round points in rows. The plates (the Start here field, the code blocks, the quotes, the diagram plates, and the welcome plate) are square surface fields with the 1px neatline. The inline code chip and the table heads are square surface fields with no border. A quote has no rule at its side. The h2 has a 2px ink rule above it. Table rows and `hr` are 1px hairlines. A repo node of a diagram has a 1.5px border in its area color. On the capture journey page, the stations, the station numbers, the bar dots, the state marks, the flags, the image plates (with no neatline), and the "For developers" boxes are square. The track line and the station borders are 1.5px ink. A flag has a 1px border in its state color. A stage has a 2px ink rule above it, as the text-page h2. A drawing in the site look is square too. Its step boxes, its cloud, and its cylinder (a store of data) have a ground fill and a 1.5 muted border. Its lines and arrow heads are muted, at a width of 2. A dashed border (`stroke-dasharray: 6 5`) marks a step outside the Greenstand system or an older path. A token in a drawing is a tag shape: a ground box with a pointed left end, a 1.5 ink border, and a muted hole. It is not a coin, because a token is not money. The icons of the stations are line drawings with square corners: a `rect` in `ICONS` has no `rx`. On the roadmap page, 1px hairlines divide the folds, and the fold marker is a solid .75rem triangle. A group section of an area has a 3px rule in its area color. A group section that is not an area has a 2px ink rule, as the text-page h2. On the 2026 rewind page, the bars of the change map and the month bars are plain rectangles, and a release entry has a 3px rule in its area color.
 
 ## Components
 
@@ -617,13 +672,13 @@ One cell per repo, grouped by area, in the area colors. Each group takes a width
 ### Estate mark
 The estate strip as a picture: the same groups and cells, with no links and no words, and `aria-hidden`. `estateMark(areas, current)` in `site-html.mjs` writes it, with `areaGroup` and `areaStyle`. Every page uses the same markup. The landing page gives it its own size, and `mastheadStyle` gives its size on the other pages.
 - **Landing page:** where the masthead is narrower than the links width, it replaces the estate strip. It never shows in the legend rail of the landing page.
-- **Text page, capture journey page, contributors page, and moved page:** it is small and always shows. The gap is 3px between areas and 1px between cells, and each cell has the ink edge. It is 8.5rem x .55rem on a narrow screen. On a wide screen it is 100% of the rail up to 13.5rem, x .75rem. In print, the cells keep their area colors (`print-color-adjust: exact` in `mastheadStyle`).
+- **Text page, capture journey page, contributors page, roadmap page, moved page, and 2026 rewind page:** it is small and always shows. The gap is 3px between areas and 1px between cells, and each cell has the ink edge. It is 8.5rem x .55rem on a narrow screen. On a wide screen it is 100% of the rail up to 13.5rem, x .75rem. In print, the cells keep their area colors (`print-color-adjust: exact` in `mastheadStyle`).
 - **Locator:** on a one-repo page (the onboarding guide, the README, or the glossary of a repo, or a moved page of it), the cell of that repo has an ink outline (2px solid, 1px offset). It is the address target of the landing strip in small. `current` is the repo name; on any other page it is null, and no cell has the outline. `render-md.mjs` takes the repo from the page path (`repos/<name>/`), and `build-moved.mjs` gives the new name.
 
 **The Locator Rule.** The estate mark outlines one cell at most: the cell of the repo of a one-repo page. The outline is ink (2px solid, 1px offset), never an area color. A page about more than one repo shows no locator.
 
 ### Text-page masthead
-The estate mark over the back links. On a narrow screen it is the band at the top; on a wide screen it is the legend rail (see Layout). `masthead(areas, parts, current)` in `site-html.mjs` writes it, and `mastheadStyle(column)` gives its style. `masthead` gives `current` to `estateMark` (see Locator). The capture journey page, the contributors page, and the moved pages use the same masthead with other parts (see below).
+The estate mark over the back links. On a narrow screen it is the band at the top; on a wide screen it is the legend rail (see Layout). `masthead(areas, parts, current)` in `site-html.mjs` writes it, and `mastheadStyle(column)` gives its style. `masthead` gives `current` to `estateMark` (see Locator). The capture journey page, the contributors page, the moved pages, and the 2026 rewind page use the same masthead with other parts (see below).
 - **Back links:** "← " and the back label (the viewer of the repo, or another page), and "All viewers" on a page in a repo folder. Archivo 500 .98rem/1.3, width 87.5%, in ink, with no underline. On hover a hairline underline in the line color shows. Each link has a padding of .15rem above and below, so it is 24px high or more.
 - **Gaps:** .25rem between rows and 1.5rem between links in the narrow band. In the legend rail the links are one under the other.
 
@@ -655,7 +710,7 @@ The background of the site look: the boundaries of made-up field parcels, seen f
 - **Motion:** none. The field is still.
 
 ### Chips
-- **Style:** a 0.8em square in the area color with the ink edge, before the area heading and before each jump link. A chip has no words and is hidden from screen readers. In print it keeps its color. The landing page and the roadmap page take its rule from `CHIP_STYLE` in `site-html.mjs`.
+- **Style:** a 0.8em square in the area color with the ink edge, before the area heading and before each jump link. A chip has no words and is hidden from screen readers. In print it keeps its color. The landing page, the roadmap page, and the 2026 rewind page take its rule from `CHIP_STYLE` in `site-html.mjs`.
 - **State:** none. Start here has no chip.
 
 ### Start here field
@@ -674,7 +729,7 @@ The background of the site look: the boundaries of made-up field parcels, seen f
 ### Navigation
 - **Jump links:** one row between two hairlines, after the Start here field. A muted "Areas:" label, then one link per area: a chip and the area name in ink, Archivo 500 at width 87.5%, no underline. On hover a hairline underline shows.
 - **Back links (text pages):** in the masthead; see Text-page masthead.
-- **Back link (capture journey page, contributors page, and roadmap page):** one back link, "← All viewers", in the masthead. A moved page has no back link.
+- **Back link (capture journey page, contributors page, roadmap page, and 2026 rewind page):** one back link, "← All viewers", in the masthead. A moved page has no back link.
 - **Track (capture journey page):** a link to each stage; see Track.
 - **Text links:** water blue with a soft underline (see Colors). Focus: a 2px water-blue outline with a 2px offset on every focusable element.
 
@@ -724,7 +779,7 @@ A state shows by its mark, its label, and its state color together. `STATE_STYLE
 - **For developers:** a square `details` box with a hairline border and a padding of .25rem .9rem. The summary is Archivo 600 .92rem/1.6, width 87.5%, with a muted marker. A code in the box is an inline block that is never wider than the box: it stays on one line when it fits, and a longer code (a long file name) breaks inside its own box. A code in a link keeps the line of the link. Under each repo, the box lists the cited files, then the open public issues of the stage (`issues` in `capture-journey.json`): "issue #N" as a link, then what the issue says. An issue backs a sentence of the story. `--evidence` checks that each issue is open. A file link opens the cited lines at the cited commit on GitHub. For a file that GitHub renders (for example `.md`), the link adds `?plain=1` before the line anchor: GitHub then shows the code view and marks the lines (`linesLink` in `estate.mjs`).
 
 ### Capture journey footer
-The footer is `footer.page-end`: a hairline above it and muted text (`PAGE_END_STYLE` in `site-html.mjs`, shared with the roadmap page). The hairline has a margin of 3rem above it and a padding of 1.25rem below it. The footer holds the chapters, the image credits, and the link to the text copy.
+The footer is `footer.page-end`: a hairline above it and muted text (`PAGE_END_STYLE` in `site-html.mjs`, shared with the roadmap page and the 2026 rewind page). The hairline has a margin of 3rem above it and a padding of 1.25rem below it. The footer holds the chapters, the image credits, and the link to the text copy.
 - **Chapters:** a navigation landmark with the heading "Chapters" (Archivo 660 1.15rem, ink). On chapter 1 the sentence on the chapters follows it. Then one row for each chapter, between 1px hairlines, in the reading column: "Chapter N" in a 5rem margin column (Archivo 600 .82rem/1.4, width 87.5%, tabular, muted), then the subtitle of the chapter. The subtitle of each other chapter is a link to its page. The row of this page has no link: the subtitle is ink and "(this page)" follows it. Last, the later text, if the data has one: a muted line on the chapters that are not written yet. The field is optional, and no chapter has it now, so no footer shows this line.
 
 ### Moved page
@@ -735,7 +790,7 @@ One section for each area, then "Across the estate" and "Outside the documented 
 - **Area:** a 3px top rule in the area color, then the chip and the h2 (the text-page headline, with no rule of its own), then a muted "Repos:" line with a link to each repo, then the folds. An area with no section of the source shows "The roadmap has no section for this area."
 - **Group that is not an area:** a 2px ink rule and no chip, because a chip names an area. A muted note says what the group holds.
 - **At a glance table:** one row for each group: the chip and the name as a link to the group section, the names of the sections (a best guess with the mark only), and the item count at the right. The first column is "Area or group". A group that is not an area has an empty place of the chip, so the names align.
-- **Footer:** a hairline above, muted text, and the link to the text copy. It is the footer of the capture journey page: both pages take its rule from `PAGE_END_STYLE` in `site-html.mjs`.
+- **Footer:** a hairline above, muted text, and the link to the text copy. It is the footer of the capture journey page: both pages, and the 2026 rewind page, take its rule from `PAGE_END_STYLE` in `site-html.mjs`.
 
 ### Fold (roadmap page)
 Each section of the source is a fold: a `details` box, closed at first, with no fill and no side border.
@@ -749,8 +804,8 @@ Each section of the source is a fold: a `details` box, closed at first, with no 
 
 ### Do:
 - **Do** take every color from `BACKGROUNDS`, `TEXTS`, `STATES`, `LINES`, and `AREA_COLORS` in `site-colors.mjs`, as a [light, dark] pair, through the CSS custom properties of `siteStyle`.
-- **Do** define every custom property that a page uses. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs`, `build-moved.mjs`, `build-contributors.mjs`, and `build-roadmap.mjs --site` fail when a page uses a custom property that nothing defines (`undefinedProperties` in `site-html.mjs`; the check skips scripts).
-- **Do** let a page build fail when a file that the page loads is missing. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs --site`, `build-moved.mjs`, and `build-roadmap.mjs --site` check the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field) and show every missing file at once. `render-md.mjs` also checks Mermaid for a page with a diagram. The contributors page is built in a job with no site (`build-contributors.mjs --out`), so `build-landing.mjs` checks its files: it fails when the page, the font, or the parcel field is missing from the site.
+- **Do** define every custom property that a page uses. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs`, `build-moved.mjs`, `build-contributors.mjs`, `build-roadmap.mjs --site`, and `build-rewind.mjs --site` fail when a page uses a custom property that nothing defines (`undefinedProperties` in `site-html.mjs`; the check skips scripts).
+- **Do** let a page build fail when a file that the page loads is missing. `build-landing.mjs`, `render-md.mjs`, `build-capture-journey.mjs --site`, `build-moved.mjs`, `build-roadmap.mjs --site`, and `build-rewind.mjs --site` check the files of the site look (`SITE_LOOK_FILES`: the font and the parcel field) and show every missing file at once. `render-md.mjs` also checks Mermaid for a page with a diagram. The contributors page is built in a job with no site (`build-contributors.mjs --out`), so `build-landing.mjs` checks its files: it fails when the page, the font, or the parcel field is missing from the site.
 - **Do** write the estate mark with `estateMark`, `areaGroup`, and `areaStyle` from `site-html.mjs`. On each page but the landing page, write the masthead with `masthead` and its style with `mastheadStyle`, which gives the estate mark its size. On a one-repo page, give the repo name as `current`, so the estate mark shows the locator. The landing page gives the estate mark its size in its own style.
 - **Do** take the diagram colors from `site-colors.mjs` through the Mermaid `themeVariables`, and change the tint of a repo node only in `DIAGRAM_NODE_TINT`.
 - **Do** give an element its area color with `--area: var(--c-<color>)`, from the `"color"` of its area in `estate.json`.
