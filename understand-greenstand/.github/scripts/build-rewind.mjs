@@ -14,10 +14,11 @@
 //          before the date of its entry (GITHUB_TOKEN, if set). CI runs it only when the data file or this script changes.
 //        node build-rewind.mjs --collect <YYYY-MM-DD>  count from 1 January to this last day (a day
 //          that is over in UTC), and to the same day of the year before, and write the numbers (GITHUB_TOKEN; about 1 minute)
-//        node build-rewind.mjs --site <dir>  write <dir>/rewind-2026.html, and copy the photo of its banner
+//        node build-rewind.mjs --site <dir>  write <dir>/rewind-2026.html, and copy the files that it needs
 import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { EM_DASH, REWIND_COPY as COPY, REWIND_DATA as DATA, answerStatus, docsBlobUrl, githubApi, isObject, isText, loadEstate, parseJson, plural, readDocsFile, root } from "./estate.mjs";
+import { SEEDLING_LICENSE } from "./rewind-art.mjs";
 import { MEASURES, STATES, copyText, pageHtml, photoPath } from "./rewind-page.mjs";
 import { SITE_LOOK_FILES, undefinedProperties } from "./site-html.mjs";
 
@@ -292,9 +293,10 @@ if (mode === "evidence") {
   const html = pageHtml(data, { areas, copyUrl: sha ? docsBlobUrl(estate, sha, COPY) : null, org: estate.sourceOrg });
   for (const n of undefinedProperties(html)) errors.push(`${PAGE}: the page uses var(--${n}), but nothing defines --${n}`);
   exitOnErrors();
-  const photo = join(value, photoPath(data.photo));
-  mkdirSync(dirname(photo), { recursive: true });
-  copyFileSync(join(root, data.photo.file), photo);
+  for (const path of [photoPath(data.photo), SEEDLING_LICENSE]) {
+    mkdirSync(dirname(join(value, path)), { recursive: true });
+    copyFileSync(join(root, "docs", path), join(value, path));
+  }
   writeFileSync(join(value, PAGE), html);
   console.log(`wrote ${join(value, PAGE)} (${summary})`);
 } else {

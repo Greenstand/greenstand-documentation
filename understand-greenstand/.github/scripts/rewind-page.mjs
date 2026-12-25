@@ -2,13 +2,13 @@
 // (rewind-2026.html), both from rewind-2026.json. No CLI: build-rewind.mjs checks the data and
 // writes both. The page keeps the font and the text rules of the site look (site-html.mjs), and it
 // has its own festive world (DESIGN.md, 2026 rewind page): a New Year night, the same in light and in
-// dark mode. It opens with a photo from greenstand.org (photo in the data file). Then rows of lights show
-// the 2 years at one scale: each light is one merged pull request in the color of its area. The table
-// below has the same numbers in words.
+// dark mode. It opens with a photo from greenstand.org (photo in the data file). Then rows of seedlings
+// show the 2 years at one scale: each seedling is one merged pull request in the color of its area. The
+// table below has the same numbers in words.
 import { MONTHS, noBreakDate } from "./estate.mjs";
-import { BULB, SPARK, fieldOfLights, lightColumns, stars } from "./rewind-art.mjs";
+import { SEEDLING, SEEDLING_SHAPE, SPARK, fieldOfSeedlings, seedlingColumns, stars } from "./rewind-art.mjs";
 import { FESTIVE } from "./site-colors.mjs";
-import { CHIP_STYLE, PAGE_END_STYLE, TEXT_STYLE, WIDE, areaStyle, esc, siteHead, siteStyle } from "./site-html.mjs";
+import { PAGE_END_STYLE, TEXT_STYLE, WIDE, areaStyle, esc, siteHead, siteStyle } from "./site-html.mjs";
 
 const dayMonth = (d) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 const count = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
@@ -72,7 +72,7 @@ export function copyText(data, { siteUrl }) {
   return `${[
     "<!-- Built by .github/scripts/build-rewind.mjs from rewind-2026.json. Do not edit. -->",
     `# ${w.title}`,
-    `This is the text copy of the page for GitHub. The page with the lights is on the [Pages site](${siteUrl}rewind-${w.year}.html).`,
+    `This is the text copy of the page for GitHub. The page with the seedlings is on the [Pages site](${siteUrl}rewind-${w.year}.html).`,
     `![${data.photo.alt}](./${photoPath(data.photo)})`,
     w.lede,
     w.period,
@@ -94,7 +94,7 @@ export function copyText(data, { siteUrl }) {
 
 // The festive colors as custom properties, over the colors of siteStyle: the page has one scheme.
 const properties = (colors, prefix = "") => Object.entries(colors).map(([name, color]) => `--${prefix}${name}: ${color};`).join(" ");
-const PAGE_STYLE = `${CHIP_STYLE}
+const PAGE_STYLE = `
   :root, :root:root { color-scheme: dark;
     ${properties(FESTIVE.backgrounds)}
     ${properties(FESTIVE.texts)}
@@ -125,24 +125,26 @@ const PAGE_STYLE = `${CHIP_STYLE}
   .words h1 b { color: var(--gold); font-weight: inherit; }
   .lede { max-width: 38rem; margin: 0; font-size: 1.15rem; line-height: 1.55; }
 
-  /* The 2 years: rows of lights at one scale. The busier year fills the width. */
+  /* The seedlings: one shape (SEEDLING_SHAPE), in the color of the area. */
+  .shapes { position: absolute; }
+  .seedling, .seedlings { fill: var(--area); }
+
+  /* The 2 years: rows of seedlings at one scale. The busier year fills the width. */
   .years { margin-block: 2.6rem 0; }
   .year { margin: 0 0 1.5rem; }
   .year figcaption { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .6rem; font: 600 1.05rem/1.2 var(--display); font-stretch: 87.5%; }
   .year .total { font: 700 clamp(1.7rem, 1.2rem + 1.8vw, 2.8rem)/1 var(--display); font-stretch: 75%; font-variant-numeric: tabular-nums; }
   .year.now .total { color: var(--gold); font-size: clamp(2.5rem, 2rem + 2vw, 3.6rem); font-weight: 780; letter-spacing: -.02em; }
   .field { display: block; width: calc(var(--share) * 100%); height: auto; overflow: visible; }
-  .lights path { fill: none; stroke: var(--area); stroke-width: .56; stroke-linecap: round; }
-  .lights .glow { stroke-width: .92; stroke-opacity: .2; }
   .hint { margin: 0; color: var(--muted); }
 
-  /* One authored moment: the lights go on, area by area. The page without motion is the end of it. */
+  /* One authored moment: the seedlings come up, area by area. The page without motion is the end of it. */
   @media (prefers-reduced-motion: no-preference) {
-    .lights { animation: light-up .9s cubic-bezier(.16, 1, .3, 1) calc(.15s + var(--i) * .14s) backwards; }
+    .seedlings { animation: come-up .9s cubic-bezier(.16, 1, .3, 1) calc(.15s + var(--i) * .14s) backwards; }
   }
-  @keyframes light-up { from { opacity: .12; } }
+  @keyframes come-up { from { opacity: .12; } }
 
-  /* The text below the lights, in one column in the middle. */
+  /* The text below the seedlings, in one column in the middle. */
   main { max-width: none; padding: 0 1.25rem 2.5rem; }
   main > * { margin-inline: auto; }
   h2 { margin-block: 4.5rem 1rem; padding-top: 0; border-top: 0; font-size: clamp(1.8rem, 1.5rem + 1.2vw, 2.4rem); font-weight: 780;
@@ -157,9 +159,8 @@ const PAGE_STYLE = `${CHIP_STYLE}
   td { font: 500 1.2rem/1.35 var(--display); font-stretch: 75%; font-variant-numeric: tabular-nums; }
   td.this { color: var(--gold); font-weight: 720; }
   .scroll.areas { margin-top: 2.5rem; }
-  /* The chip is a light: the same color and the same round form as above. */
-  .areas .area { display: inline-flex; align-items: baseline; }
-  .chip { flex: none; border-radius: 50%; }
+  .areas .area { display: inline-flex; align-items: baseline; gap: .5em; }
+  .areas .seedling { flex: none; align-self: center; width: 1.15em; }
   .areas th, .areas td { padding-block: .42rem; }
   @media (max-width: 30rem) { th, td { padding-inline: .4rem; } tbody th { font-size: .94rem; } th:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; } }
 
@@ -193,14 +194,12 @@ const PAGE_STYLE = `${CHIP_STYLE}
   .key .spark { width: 1.3em; }
   .key .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-  /* The releases: a string of bulbs, one bulb for each release, in the color of its area. */
+  /* The releases: one seedling for each release, in the color of its area. Its stem goes down to the next one. */
   .releases { --area: var(--ink); padding: 0; list-style: none; }
   .releases > li { position: relative; margin: 0; padding: 0 0 2.6rem 3.4rem; }
-  .releases > li::before { content: ""; position: absolute; left: .9rem; top: 0; bottom: 0; width: 2px; background: var(--line); }
-  .releases > li:last-child::before { bottom: auto; height: 1rem; }
-  .bulb { position: absolute; left: 0; top: -.1rem; width: 1.85rem; overflow: visible; }
-  .bulb .cap { fill: var(--muted); } .bulb .glass { fill: var(--area); }
-  .bulb .shine { fill: none; stroke: var(--ground); stroke-width: 1.6; stroke-linecap: round; opacity: .55; }
+  .releases > li::before { content: ""; position: absolute; left: calc(1rem - 1px); top: 1.75rem; bottom: .35rem; width: 2px; background: var(--line); }
+  .releases > li:last-child::before { display: none; }
+  .releases .seedling { position: absolute; left: 0; top: -.15rem; width: 2rem; }
   .releases h3 { margin: 0 0 .35rem; font-size: 1.4rem; font-weight: 700; }
   .releases p { margin-bottom: .5rem; }
   .releases .state { color: var(--gold); font: 600 .98rem/1.4 var(--display); font-stretch: 87.5%; font-variant-numeric: tabular-nums; }
@@ -209,14 +208,14 @@ const PAGE_STYLE = `${CHIP_STYLE}
   .how dd { margin: .2rem 0 0; }
 ${PAGE_END_STYLE}
   @media (forced-colors: active) {
-    .field, .bulb, .spark, .chip, .months .pair > span, .key .dot { forced-color-adjust: none; }
+    .field, .seedling, .spark, .months .pair > span, .key .dot { forced-color-adjust: none; }
     .sky, .sky > :is(h2, p), .months .is b { background: none; } .banner .photo::after { display: none; } .words h1 { margin-top: .6em; } }
-  /* Paper: dark text on white, with the photo, the lights, the rockets, and the bulbs in their colors. */
+  /* Paper: dark text on white, with the photo, the seedlings, and the rockets in their colors. */
   @media print {
     :root:root { color-scheme: light; --ground: #fff; --night: #fff; --ink: #1b2420; --muted: #56625a; --link: #2c5d84; --gold: #7a5a12; --coral: #9e3f4b; --line: #c5cec3; --edge: #56625a; }
     .sky { background: none; } .banner .photo { height: auto; } .banner .photo::after, .banner .back { display: none; } .words h1 { margin-top: .6em; }
-    .lights .glow { stroke: var(--muted); stroke-width: .66; stroke-opacity: 1; }
-    .field, .bulb, .spark, .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .seedling, .seedlings { stroke: var(--muted); stroke-width: .9; }
+    .field, .seedling, .spark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .releases > li, .months, tr { break-inside: avoid; } }`;
 
 export function pageHtml(data, { areas, copyUrl, org }) {
@@ -227,10 +226,10 @@ export function pageHtml(data, { areas, copyUrl, org }) {
   const inArea = (n, names) => names.reduce((s, name) => s + (n.repos[name] ?? 0), 0);
   const other = (n) => Object.entries(n.repos).reduce((s, [name, c]) => s + (known.has(name) ? 0 : c), 0);
   const rows = [...groups.map((g) => ({ ...g, a: inArea(w.was, g.names), b: inArea(w.now, g.names) })), { title: OTHER, style: "--area: var(--c-other)", a: other(w.was), b: other(w.now) }].filter((r) => r.a || r.b);
-  const columns = Math.max(lightColumns(w.was.merged), lightColumns(w.now.merged));
-  const lights = (year, n, key, name) => `<figure class="year ${name}" style="--share: ${(lightColumns(n.merged) / columns).toFixed(4)}">
+  const columns = Math.max(seedlingColumns(w.was.merged), seedlingColumns(w.now.merged));
+  const yearField = (year, n, key, name) => `<figure class="year ${name}" style="--share: ${(seedlingColumns(n.merged) / columns).toFixed(4)}">
 <figcaption><span class="total">${count(n.merged)}</span> merged in ${year}</figcaption>
-${fieldOfLights(rows.filter((r) => r[key]).map((r) => ({ style: r.style, n: r[key] })))}
+${fieldOfSeedlings(rows.filter((r) => r[key]).map((r) => ({ style: r.style, n: r[key] })))}
 </figure>`;
   const table = (name, caption, first, list) => `<div class="scroll ${name}"><table>
 <caption class="hidden">${caption}</caption>
@@ -249,7 +248,7 @@ ${list.map((r) => `<tr><th scope="row">${r.label}</th><td>${count(r.a)}</td><td 
   const proofs = (r) => r.links.map((l) => `<a href="${esc(l.url)}">${esc(l.text)}</a>`).join(", ");
   const release = (r) => {
     const area = areas.find((a) => a.title === r.area);
-    return `<li${area ? ` style="${areaStyle(area)}"` : ""}>${BULB}
+    return `<li${area ? ` style="${areaStyle(area)}"` : ""}>${SEEDLING}
 <h3>${esc(r.title)}</h3>
 <p class="state">${area ? `${esc(area.title)}. ` : ""}${STATES[r.state]} <span class="nb">${dayMonth(r.date)}</span></p>
 <p>${esc(r.text)}</p>
@@ -272,6 +271,7 @@ ${PAGE_STYLE}
 </style>
 </head>
 <body>
+${SEEDLING_SHAPE}
 <header>
 <div class="banner">
 <div class="photo"><img src="./${photoPath(data.photo)}" width="${data.photo.width}" height="${data.photo.height}" alt="${esc(data.photo.alt)}" fetchpriority="high"></div>
@@ -282,13 +282,13 @@ ${PAGE_STYLE}
 <p class="lede">${esc(w.lede)}</p>
 </div>
 <div class="years">
-${lights(w.before, w.was, "a", "before")}
-${lights(w.year, w.now, "b", "now")}
-<p class="hint">Each light is one merged pull request, in the color of its area.</p>
+${yearField(w.before, w.was, "a", "before")}
+${yearField(w.year, w.now, "b", "now")}
+<p class="hint">Each seedling is one merged pull request, in the color of its area.</p>
 </div>
 </header>
 <main>
-${table("areas", "Merged pull requests by area", "Merged pull requests by area", rows.map((r) => ({ ...r, label: `<span class="area"><i class="chip" aria-hidden="true" style="${r.style}"></i>${esc(r.title)}</span>` })))}
+${table("areas", "Merged pull requests by area", "Merged pull requests by area", rows.map((r) => ({ ...r, label: `<span class="area" style="${r.style}">${SEEDLING}${esc(r.title)}</span>` })))}
 <p class="period">${w.period.replace(dayMonth(data.to), `<span class="nb">${dayMonth(data.to)}</span>`)} The areas are those of the <a href="./">repo index</a>.</p>
 <h2 id="numbers">${HEAD.numbers}</h2>
 ${table("numbers", HEAD.numbers, "In the public repos", MEASURES.map(({ key, label }) => ({ label, a: w.was[key], b: w.now[key] })))}

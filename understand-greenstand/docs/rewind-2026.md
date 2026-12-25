@@ -2,7 +2,7 @@
 
 # The Greenstand 2026 rewind
 
-This is the text copy of the page for GitHub. The page with the lights is on the [Pages site](https://greenstand.github.io/greenstand-documentation/rewind-2026.html).
+This is the text copy of the page for GitHub. The page with the seedlings is on the [Pages site](https://greenstand.github.io/greenstand-documentation/rewind-2026.html).
 
 ![Young trees in the dark soil of a field. Behind them, two people walk between old trees, and the sun is low.](./rewind-2026/young-trees-low-sun.webp)
 
