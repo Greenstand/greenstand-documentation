@@ -102,9 +102,10 @@ snapshot line as a display-face label, and PLATE_EDGE (a 1px neatline on each pl
 plates, whose images have their own frames). Firefox and WebKit draw the drawing font (checked).
 
 Built 2026-12-25 (the 2026 rewind): `build-rewind.mjs --site` writes `rewind-2026.html` from
-`rewind-2026.json`. The page opens with the change map: 2 bars at one scale, one for each year,
-split by the area colors. The area table, the numbers table, the month bars, and the release
-entries follow in the reading column. The page has no motion.
+`rewind-2026.json`. On the same day the user asked for a more festive design, colors, and assets.
+The page is now a New Year night outside this contract: 2 savanna trees, one light for each merged
+pull request, month rockets, and release bulbs, with one moment of motion. `DESIGN.md` (2026 rewind
+page) has its rules. The other pages stay in the site look.
 
 ## Direction contract
 

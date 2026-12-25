@@ -38,6 +38,7 @@ on:
       - "understand-greenstand/.github/scripts/build-roadmap.mjs"
       - "understand-greenstand/.github/scripts/estate.mjs"
       - "understand-greenstand/.github/scripts/render-md.mjs"
+      - "understand-greenstand/.github/scripts/rewind-art.mjs"
       - "understand-greenstand/.github/scripts/rewind-page.mjs"
       - "understand-greenstand/.github/scripts/roadmap-page.mjs"
       - "understand-greenstand/.github/scripts/roadmap-source.mjs"

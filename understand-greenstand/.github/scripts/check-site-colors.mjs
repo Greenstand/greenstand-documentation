@@ -15,12 +15,16 @@
 // - Each two area colors are 10 or more apart (CIEDE2000) for normal vision, and for simulated
 //   protanopia and deuteranopia (red-green color blindness; Machado 2009, severity 1). Thus
 //   readers with red-green color blindness can tell the areas apart too.
+// - The festive colors of the rewind page (FESTIVE, one scheme): each is a hex color, each area color
+//   has a lit color, each text color has 4.5:1 or more on each background, each lit area color has
+//   3:1 or more on the crown of a tree, and each two of them are 10 or more apart, as above.
 // It shows every error at once.
 // Usage: node check-site-colors.mjs   exit 1 and show each error (CI)
-import { AREA_COLORS, BACKGROUNDS, DIAGRAM_NODE_TINT, LINES, PARCEL_FIELD_INK_SHARE, STATES, TEXTS } from "./site-colors.mjs";
+import { AREA_COLORS, BACKGROUNDS, DIAGRAM_NODE_TINT, FESTIVE, LINES, PARCEL_FIELD_INK_SHARE, STATES, TEXTS } from "./site-colors.mjs";
 
 const SCHEMES = ["light", "dark"];
 const MIN_CONTRAST = 4.5;
+const MIN_SHAPE_CONTRAST = 3;
 const MAX_FIELD_CONTRAST = 1.25;
 const MIN_STATE_DISTANCE = 10; // CIE76
 const MIN_AREA_DISTANCE = 10; // CIEDE2000
@@ -145,6 +149,11 @@ const roundUp = (value, digits) => (Math.ceil(value * 10 ** digits) / 10 ** digi
 // with this mix, and render-md.mjs the diagram nodes.
 const mix = (color, background, share) => color.map((c, k) => c * share + background[k] * (1 - share));
 
+// The vision in which two colors are nearest, and their distance there.
+const nearest = (a, b) => Object.entries(VISIONS)
+  .map(([name, matrix]) => [name, ciede2000(seen(channels(a), matrix), seen(channels(b), matrix))])
+  .reduce((near, next) => (next[1] < near[1] ? next : near));
+
 const texts = valid.get("text color");
 const backgrounds = valid.get("background");
 const areas = [...valid.get("area color")];
@@ -193,10 +202,7 @@ SCHEMES.forEach((scheme, i) => {
   }
   areas.forEach(([a, pairA], j) => {
     for (const [b, pairB] of areas.slice(j + 1)) {
-      // The vision in which the two colors are nearest.
-      const [vision, d] = Object.entries(VISIONS)
-        .map(([name, matrix]) => [name, ciede2000(seen(channels(pairA[i]), matrix), seen(channels(pairB[i]), matrix))])
-        .reduce((near, next) => (next[1] < near[1] ? next : near));
+      const [vision, d] = nearest(pairA[i], pairB[i]);
       if (d < MIN_AREA_DISTANCE) {
         errors.push(`the area colors ${a} and ${b} (${scheme}, ${pairA[i]} and ${pairB[i]}) are ${roundDown(d, 1)} apart for ${vision}; they need ${MIN_AREA_DISTANCE} or more (CIEDE2000)`);
       }
@@ -204,9 +210,33 @@ SCHEMES.forEach((scheme, i) => {
   });
 });
 
+// The festive colors.
+const festive = Object.fromEntries(Object.entries(FESTIVE).map(([kind, colors]) => [kind, Object.entries(colors).filter(([name, color]) => {
+  const ok = typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color);
+  if (!ok) errors.push(`the festive color ${name} must be a color of 6 hex digits; it is ${JSON.stringify(color)}`);
+  return ok;
+})]));
+for (const name of Object.keys(AREA_COLORS)) if (!Object.hasOwn(FESTIVE.areas, name)) errors.push(`the festive colors have no lit color for the area color ${name}`);
+for (const [text, color] of festive.texts) {
+  for (const [background, under] of festive.backgrounds) {
+    const ratio = contrast(channels(color), channels(under));
+    if (ratio < MIN_CONTRAST) errors.push(`the festive text color ${text} (${color}) has a contrast of ${roundDown(ratio, 2)}:1 on the ${background} (${under}); it needs ${MIN_CONTRAST}:1 or more`);
+  }
+}
+const crown = festive.paint.find(([name]) => name === "crown")?.[1];
+if (!crown) errors.push("the festive paint color crown is missing: the lights of the trees lie on it");
+festive.areas.forEach(([a, colorA], j) => {
+  const ratio = crown ? contrast(channels(colorA), channels(crown)) : MIN_SHAPE_CONTRAST;
+  if (ratio < MIN_SHAPE_CONTRAST) errors.push(`the lit area color ${a} (${colorA}) has a contrast of ${roundDown(ratio, 2)}:1 on the crown of a tree (${crown}); it needs ${MIN_SHAPE_CONTRAST}:1 or more`);
+  for (const [b, colorB] of festive.areas.slice(j + 1)) {
+    const [vision, d] = nearest(colorA, colorB);
+    if (d < MIN_AREA_DISTANCE) errors.push(`the lit area colors ${a} and ${b} (${colorA} and ${colorB}) are ${roundDown(d, 1)} apart for ${vision}; they need ${MIN_AREA_DISTANCE} or more (CIEDE2000)`);
+  }
+});
+
 if (errors.length) {
   for (const e of errors) console.error(`error: ${e}`);
   process.exit(1);
 }
 const count = (colors) => Object.keys(colors).length;
-console.log(`the colors of the site look pass: ${count(TEXTS)} text colors on ${count(BACKGROUNDS)} backgrounds and on the parcel field, the ink labels on the ${DIAGRAM_NODE_TINT}% diagram node tints, and ${count(AREA_COLORS)} area colors, light and dark`);
+console.log(`the colors of the site look pass: ${count(TEXTS)} text colors on ${count(BACKGROUNDS)} backgrounds and on the parcel field, the ink labels on the ${DIAGRAM_NODE_TINT}% diagram node tints, and ${count(AREA_COLORS)} area colors, light and dark; and the festive colors of the rewind page`);

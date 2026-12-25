@@ -4,7 +4,7 @@
 
 This is the text copy of the page for GitHub. The page with the drawings is on the [Pages site](https://greenstand.github.io/greenstand-documentation/rewind-2026.html).
 
-Greenstand merged 510 pull requests in 2026. That is 2.3 times the 220 of 2025. Fewer people did this work: 39, after 48 in 2025. Thank you to each of them.
+Greenstand merged 510 pull requests in 2026. That is 2.3 times the 220 of 2025. Thank you to each person who made one.
 
 Both years count from 1 January to 24 December, so the comparison is equal.
 
