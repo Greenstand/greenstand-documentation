@@ -421,7 +421,7 @@ Scope of this record: every page that the site scripts make is in the site look,
 - The capture journey as an ink track: one square station for each stage. A best guess has a hatch, and a part that does not work has a cross.
 - Diagrams on a plate in the surface color, with each repo node in a tint of its area color.
 - The roadmap page: one group section for each area in its area color, and each section of the source as a fold with its item count.
-- The 2026 rewind page, outside the site look: a photo banner on a night ground, and one light for each merged pull request.
+- The 2026 rewind page, outside the site look: a photo banner on a night ground, and one seedling for each merged pull request.
 
 ## Colors
 
@@ -536,8 +536,8 @@ On the 2026 rewind page (see its section in Layout), all in Archivo:
 
 - **Title** (820, `min(9.2vw, 1.2rem + 4.2vw, 4.2rem)`, 0.98, -0.03em, width 112%): the h1. The year is gold.
 - **Heading** (780, `clamp(1.8rem, 1.5rem + 1.2vw, 2.4rem)`, 1.15, -0.015em, width 108%): the h2, with no rule above it.
-- **Numeral (year)** (700, `clamp(1.7rem, 1.2rem + 1.8vw, 2.8rem)`, width 75%, tabular): the count above the lights of 2025.
-- **Numeral (this year)** (780, `clamp(2.5rem, 2rem + 2vw, 3.6rem)`, 1, -0.02em, width 75%, tabular, gold): the count above the lights of 2026.
+- **Numeral (year)** (700, `clamp(1.7rem, 1.2rem + 1.8vw, 2.8rem)`, width 75%, tabular): the count above the seedlings of 2025.
+- **Numeral (this year)** (780, `clamp(2.5rem, 2rem + 2vw, 3.6rem)`, 1, -0.02em, width 75%, tabular, gold): the count above the seedlings of 2026.
 - **Numeral (month)** (700, `clamp(.88rem, .8rem + .4vw, 1.1rem)`, 1, width 75%, tabular): the count above a rocket.
 - **Numeral (figure)** (500, 1.2rem, 1.35, width 75%, tabular): the figures of the 2 tables. The figures of 2026 are gold, with a weight of 720.
 - **Title (release)** (700, 1.4rem, 1.15): the h3 of a release entry.
@@ -626,18 +626,19 @@ The roadmap page uses the masthead, the page grid, and the rules of running text
 
 The 2026 rewind page (`rewind-page.mjs`) is the one page outside the site look (the user, 2026-12-25: "more festive"). It is a photo at low sun over a night ground, the same in light and in dark mode. It keeps the font, the link style, the rules of running text (`TEXT_STYLE`), and the footer. It has no legend rail, no parcel field, and no estate mark. Do not take its colors, its drawings, or its motion to another page.
 
-- **Colors:** `FESTIVE` in `site-colors.mjs`. The backgrounds are the night `#0e1a3c` and the ground `#0b1f22`. The text is cream `#fdf3df`, muted `#b7c6b8`, link `#8fd0ff`, and gold `#ffc93c`. Coral `#ff8b78` marks the busiest month. Each area color has a lit color, and the other repos have orchid `#c981c3`. A lit color marks its area and nothing else. `check-site-colors.mjs` checks them in CI: the text on the backgrounds (4.5:1), the lights on the backgrounds (3:1), and the lights against each other (10 or more, CIEDE2000, also for red-green color blindness).
+- **Colors:** `FESTIVE` in `site-colors.mjs`. The backgrounds are the night `#0e1a3c` and the ground `#0b1f22`. The text is cream `#fdf3df`, muted `#b7c6b8`, link `#8fd0ff`, and gold `#ffc93c`. Coral `#ff8b78` marks the busiest month. Each area color has a lit color, and the other repos have orchid `#c981c3`. A lit color marks its area and nothing else. `check-site-colors.mjs` checks them in CI: the text on the backgrounds (4.5:1), the lit colors on the backgrounds (3:1), and the lit colors against each other (10 or more, CIEDE2000, also for red-green color blindness).
 - **The banner (signature):** a photo from greenstand.org on the full width: young trees in a field at low sun, with old trees behind them (the user, 2026-12-25: a real image in place of drawn trees). `photo` in `rewind-2026.json` has the file, the words for screen readers, and the page of its source. The footer names the source. The file is in the repo (`docs/rewind-2026/`), so the page loads nothing from another site. Do not change the content of the photo. Do not draw a tree on this page.
 - **The title on the photo:** the lower part of the photo goes into the ground through a shade, the one gradient of the page. The shade is 5.2 times the size of the title (`--title`), so the title has a contrast of 4.5:1 or more at each width (6:1 on 2026-12-25). Measure it again when the photo changes. The back link has a plain ground field.
-- **Drawings:** `rewind-art.mjs`, all SVG in the page: the rows of lights, the stars, the bursts, and the bulbs. They have flat fills and no drop shadow.
-- **The rows of lights:** one field for each year, 2025 above 2026. Each light is one merged pull request, in the lit color of its area. The lights fill columns of 10, area by area, in the order of the area table. The two fields have one scale, so the length shows the change. The area table gives the same numbers in words, so the fields are hidden from screen readers.
+- **Drawings:** `rewind-art.mjs`, all SVG in the page: the seedlings, the stars, and the bursts. They have flat fills and no drop shadow.
+- **The seedling (signature):** the one mark of an area on this page (the user, 2026-12-25: seedlings in place of round lights and bulbs). It is the filled "seedling" icon of Tabler Icons 3.62.0 (MIT), with its license in `docs/rewind-2026/`. The page holds the shape one time, and each seedling is a `<use>` of it. Do not draw another plant.
+- **The rows of seedlings:** one field for each year, 2025 above 2026. Each seedling is one merged pull request, in the lit color of its area. The seedlings fill columns of 10, area by area, in the order of the area table. The two fields have one scale, so the length shows the change. The area table gives the same numbers in words, so the fields are hidden from screen readers.
 - **The stars** are decoration, in the month band only. No star lies behind a letter: it looks like an accent. The text of the band has a plain night background.
 - **The month rockets:** a full-width band of night sky. The height of a burst is the count of the month in 2026. A dim line with a round end is 2025. A month after the period has no rocket. A hidden text gives the 2 counts of each month to screen readers.
-- **The release bulbs:** the entries hang on one string, in the order of the dates. Each has a bulb in the lit color of its area, the title, the state line in gold, the text, and the proof links. An entry with no area has a cream bulb.
-- **The chips** of the area table are round, as the lights.
-- **Layout:** the photo is `clamp(27rem, 49.7vw, 46rem)` high. The title, the lede, the rows of lights, and the month band are in a column of 60rem. The tables and the text are in a column of 44rem. Both are in the middle.
-- **Motion:** one moment, on load, of about 2 seconds: the lights go on, area by area. `prefers-reduced-motion: reduce` turns it off, and the page is then the end of the moment.
-- **Print and forced colors:** on paper, the text is dark on white, and the photo, the lights, the rockets, and the bulbs keep their colors. Each light has a muted ring, so a white light shows.
+- **The releases:** one seedling for each entry, in the order of the dates, in the lit color of its area. A 2px line goes on from its stem to the next entry; the last entry has no line. Each entry has the title, the state line in gold, the text, and the proof links. An entry with no area has a cream seedling.
+- **The area table** has a seedling before each area name, in place of the area chip.
+- **Layout:** the photo is `clamp(27rem, 49.7vw, 46rem)` high. The title, the lede, the rows of seedlings, and the month band are in a column of 60rem. The tables and the text are in a column of 44rem. Both are in the middle.
+- **Motion:** one moment, on load, of about 2 seconds: the seedlings come up, area by area. `prefers-reduced-motion: reduce` turns it off, and the page is then the end of the moment.
+- **Print and forced colors:** on paper, the text is dark on white, and the photo, the seedlings, and the rockets keep their colors. Each seedling has a muted outline, so a white seedling shows.
 
 ### Named Rules
 **The 24 px Target Rule.** A strip cell is a link only where it can be 24px wide. Below that width, the strip is the estate mark: a picture with no links and no words, hidden from screen readers. Do not hard-code the width; compute it from the repo counts and test it on the masthead container, not on the page. In the legend rail each row is at least `max(1.5rem, 24px)` high, so the rail always has links.
@@ -717,7 +718,7 @@ The background of the site look: the boundaries of made-up field parcels, seen f
 - **Motion:** none. The field is still.
 
 ### Chips
-- **Style:** a 0.8em square in the area color with the ink edge, before the area heading and before each jump link. A chip has no words and is hidden from screen readers. In print it keeps its color. The landing page, the roadmap page, and the 2026 rewind page take its rule from `CHIP_STYLE` in `site-html.mjs`.
+- **Style:** a 0.8em square in the area color with the ink edge, before the area heading and before each jump link. A chip has no words and is hidden from screen readers. In print it keeps its color. The landing page and the roadmap page take its rule from `CHIP_STYLE` in `site-html.mjs`.
 - **State:** none. Start here has no chip.
 
 ### Start here field

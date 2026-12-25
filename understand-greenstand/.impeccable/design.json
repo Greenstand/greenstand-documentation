@@ -656,11 +656,11 @@
       },
       "numeral-year": {
         "displayName": "Numeral (year)",
-        "purpose": "The count above the lights of 2025 on the 2026 rewind page."
+        "purpose": "The count above the seedlings of 2025 on the 2026 rewind page."
       },
       "numeral-year-current": {
         "displayName": "Numeral (this year)",
-        "purpose": "The count above the lights of 2026 on the 2026 rewind page, in gold."
+        "purpose": "The count above the seedlings of 2026 on the 2026 rewind page, in gold."
       },
       "numeral-month": {
         "displayName": "Numeral (month)",
@@ -776,7 +776,7 @@
       "name": "Area Chip and Heading",
       "kind": "chip",
       "refersTo": "area-chip",
-      "description": "The 3px area-color rule, the chip, and the heading that open an area section. The chip rule is `CHIP_STYLE` in `site-html.mjs`, shared by the landing page, the roadmap page, and the 2026 rewind page.",
+      "description": "The 3px area-color rule, the chip, and the heading that open an area section. The chip rule is `CHIP_STYLE` in `site-html.mjs`, shared by the landing page and the roadmap page.",
       "html": "<section class=\"ds-area\" style=\"--area: var(--c-shrub)\"><h2><i class=\"ds-chip\" aria-hidden=\"true\"></i>Admin</h2></section>",
       "css": ":host { --ground: #f3f5f0; --surface: #e8ece5; --ink: #1b2420; --muted: #56625a; --link: #2c5d84; --line: #c5cec3; --edge: color-mix(in srgb, #1b2420 25%, transparent); --display: \"Archivo\", system-ui, -apple-system, \"Segoe UI\", Roboto, \"Noto Sans\", sans-serif; --c-ink: #1b2420; --c-evergreen: #35614e; --c-cropland: #92600d; --c-shrub: #bba25b; --c-wetland: #6f9db3; --c-deciduous: #6c8951; --c-mixed-forest: #b1bd97; --c-bare-ground: #7c796e; } @media (prefers-color-scheme: dark) { :host { --ground: #131915; --surface: #1b231e; --ink: #e2e8e0; --muted: #9aa79e; --link: #8fb9d9; --line: #2e3a33; --edge: color-mix(in srgb, #e2e8e0 25%, transparent); --c-ink: #e2e8e0; --c-evergreen: #33634d; --c-cropland: #916618; --c-shrub: #b49e56; --c-wetland: #7fb0c6; --c-deciduous: #49854f; --c-mixed-forest: #b1b38e; --c-bare-ground: #858377; } } .ds-area { padding-top: .9rem; border-top: 3px solid var(--area); background: var(--ground); color: var(--ink); } .ds-area h2 { margin: 0; font: 660 1.45rem/1.15 var(--display); } .ds-chip { display: inline-block; width: .8em; height: .8em; margin-right: .45em; vertical-align: -.02em; background: var(--area); box-shadow: inset 0 0 0 1px var(--edge); }"
     },
@@ -907,7 +907,7 @@
       "The capture journey as an ink track: one square station for each stage. A best guess has a hatch, and a part that does not work has a cross.",
       "Diagrams on a plate in the surface color, with each repo node in a tint of its area color.",
       "The roadmap page: one group section for each area in its area color, and each section of the source as a fold with its item count.",
-      "The 2026 rewind page, outside the site look: a photo banner on a night ground, and one light for each merged pull request."
+      "The 2026 rewind page, outside the site look: a photo banner on a night ground, and one seedling for each merged pull request."
     ],
     "rules": [
       {
