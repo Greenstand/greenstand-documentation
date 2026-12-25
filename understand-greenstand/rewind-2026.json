@@ -1,6 +1,14 @@
 {
   "year": 2026,
   "to": "2026-12-24",
+  "field": {
+    "to": "2026-12-24",
+    "trees": 526010,
+    "planters": 688,
+    "organizations": 38,
+    "wallets": 4157,
+    "tokens": 2389669
+  },
   "numbers": {
     "2025": {
       "merged": 220,

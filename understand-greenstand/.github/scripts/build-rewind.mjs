@@ -3,8 +3,9 @@
 // year before, and the significant releases. It writes the text copy for GitHub
 // (docs/rewind-2026.md, built text) and, with --site, the page of the Pages site (rewind-2026.html,
 // rewind-page.mjs).
-// The numbers come from public repos only. --collect reads them from GitHub and writes them to the
-// data file; a person writes the releases there. The data file holds no login. The page shows no
+// The numbers of the code come from public repos only. --collect reads them from GitHub and writes
+// them to the data file. A person writes the releases there, and the numbers of the field (field),
+// which come from the Greenstand database. The data file holds no login. The page shows no
 // security fix: leave each one out of the releases.
 // Usage: node build-rewind.mjs               write docs/rewind-2026.md
 //        node build-rewind.mjs --check       exit 1 if docs/rewind-2026.md is stale or the data file
@@ -19,7 +20,7 @@ import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "no
 import { dirname, join } from "node:path";
 import { EM_DASH, REWIND_COPY as COPY, REWIND_DATA as DATA, answerStatus, docsBlobUrl, githubApi, isObject, isText, loadEstate, parseJson, plural, readDocsFile, root } from "./estate.mjs";
 import { SEEDLING_LICENSE } from "./rewind-art.mjs";
-import { MEASURES, STATES, copyText, pageHtml, photoPath } from "./rewind-page.mjs";
+import { FIELD, MEASURES, STATES, copyText, pageHtml, photoPath } from "./rewind-page.mjs";
 import { SITE_LOOK_FILES, undefinedProperties } from "./site-html.mjs";
 
 const SCRIPT = ".github/scripts/build-rewind.mjs";
@@ -74,6 +75,13 @@ function checkNumbers(data) {
     if (!Array.isArray(n.months) || n.months.length !== 12 || !n.months.every(isCount)) errors.push(`${DATA}: numbers.${y}.months must be 12 counts`);
     else if (sum(n.months) !== n.merged) errors.push(`${DATA}: the months of ${y} have ${sum(n.months)} merged pull requests, but merged is ${n.merged}`);
   }
+}
+
+// Check the numbers of the field: each count, and the last day, which is the last day of the code.
+function checkField({ field, to }) {
+  if (!isObject(field)) return errors.push(`${DATA}: field must be an object`);
+  for (const { key } of FIELD) if (!isCount(field[key]) || !field[key]) errors.push(`${DATA}: field.${key} must be a count above 0`);
+  if (field.to !== to) errors.push(`${DATA}: field.to is ${field.to}, but the numbers of the code go to ${to}. Count the numbers of the field again, up to the same day`);
 }
 
 // Check the releases: the words, the area, the state, the date, and the form of each proof link.
@@ -262,11 +270,12 @@ if (mode === "collect") {
   await collect().catch((e) => errors.push(e.message));
   exitOnErrors();
   writeFileSync(join(root, DATA), `${JSON.stringify(data, null, 2)}\n`);
-  console.log(`wrote the numbers of ${DATA} up to ${value}. Now run: node ${SCRIPT}`);
+  console.log(`wrote the numbers of the code in ${DATA} up to ${value}. Count the numbers of the field (field) up to the same day. Then run: node ${SCRIPT}`);
   process.exit(0);
 }
 
 checkNumbers(data);
+checkField(data);
 exitOnErrors();
 checkReleases(data);
 checkPhoto(data);
