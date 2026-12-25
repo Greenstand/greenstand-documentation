@@ -656,11 +656,11 @@
       },
       "numeral-year": {
         "displayName": "Numeral (year)",
-        "purpose": "The count under the tree of 2025 on the 2026 rewind page."
+        "purpose": "The count above the lights of 2025 on the 2026 rewind page."
       },
       "numeral-year-current": {
         "displayName": "Numeral (this year)",
-        "purpose": "The count under the tree of 2026 on the 2026 rewind page, in gold."
+        "purpose": "The count above the lights of 2026 on the 2026 rewind page, in gold."
       },
       "numeral-month": {
         "displayName": "Numeral (month)",
@@ -907,7 +907,7 @@
       "The capture journey as an ink track: one square station for each stage. A best guess has a hatch, and a part that does not work has a cross.",
       "Diagrams on a plate in the surface color, with each repo node in a tint of its area color.",
       "The roadmap page: one group section for each area in its area color, and each section of the source as a fold with its item count.",
-      "The 2026 rewind page, outside the site look: a New Year night with one tree of lights for each year, one light for each merged pull request."
+      "The 2026 rewind page, outside the site look: a photo banner on a night ground, and one light for each merged pull request."
     ],
     "rules": [
       {

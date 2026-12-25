@@ -24,6 +24,7 @@ on:
       - "understand-greenstand/docs/roadmap.md"
       - "understand-greenstand/roadmap.json"
       - "understand-greenstand/docs/rewind-2026.md"
+      - "understand-greenstand/docs/rewind-2026/**"
       - "understand-greenstand/rewind-2026.json"
       - "understand-greenstand/sources/**"
       - "understand-greenstand/capture-journey.json"

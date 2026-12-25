@@ -17,7 +17,7 @@
 //   readers with red-green color blindness can tell the areas apart too.
 // - The festive colors of the rewind page (FESTIVE, one scheme): each is a hex color, each area color
 //   has a lit color, each text color has 4.5:1 or more on each background, each lit area color has
-//   3:1 or more on the crown of a tree, and each two of them are 10 or more apart, as above.
+//   3:1 or more on each background, and each two of them are 10 or more apart, as above.
 // It shows every error at once.
 // Usage: node check-site-colors.mjs   exit 1 and show each error (CI)
 import { AREA_COLORS, BACKGROUNDS, DIAGRAM_NODE_TINT, FESTIVE, LINES, PARCEL_FIELD_INK_SHARE, STATES, TEXTS } from "./site-colors.mjs";
@@ -223,11 +223,11 @@ for (const [text, color] of festive.texts) {
     if (ratio < MIN_CONTRAST) errors.push(`the festive text color ${text} (${color}) has a contrast of ${roundDown(ratio, 2)}:1 on the ${background} (${under}); it needs ${MIN_CONTRAST}:1 or more`);
   }
 }
-const crown = festive.paint.find(([name]) => name === "crown")?.[1];
-if (!crown) errors.push("the festive paint color crown is missing: the lights of the trees lie on it");
 festive.areas.forEach(([a, colorA], j) => {
-  const ratio = crown ? contrast(channels(colorA), channels(crown)) : MIN_SHAPE_CONTRAST;
-  if (ratio < MIN_SHAPE_CONTRAST) errors.push(`the lit area color ${a} (${colorA}) has a contrast of ${roundDown(ratio, 2)}:1 on the crown of a tree (${crown}); it needs ${MIN_SHAPE_CONTRAST}:1 or more`);
+  for (const [background, under] of festive.backgrounds) {
+    const ratio = contrast(channels(colorA), channels(under));
+    if (ratio < MIN_SHAPE_CONTRAST) errors.push(`the lit area color ${a} (${colorA}) has a contrast of ${roundDown(ratio, 2)}:1 on the ${background} (${under}); it needs ${MIN_SHAPE_CONTRAST}:1 or more`);
+  }
   for (const [b, colorB] of festive.areas.slice(j + 1)) {
     const [vision, d] = nearest(colorA, colorB);
     if (d < MIN_AREA_DISTANCE) errors.push(`the lit area colors ${a} and ${b} (${colorA} and ${colorB}) are ${roundDown(d, 1)} apart for ${vision}; they need ${MIN_AREA_DISTANCE} or more (CIEDE2000)`);

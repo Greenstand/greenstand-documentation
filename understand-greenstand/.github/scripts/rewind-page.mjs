@@ -2,10 +2,11 @@
 // (rewind-2026.html), both from rewind-2026.json. No CLI: build-rewind.mjs checks the data and
 // writes both. The page keeps the font and the text rules of the site look (site-html.mjs), and it
 // has its own festive world (DESIGN.md, 2026 rewind page): a New Year night, the same in light and in
-// dark mode. Its opening is 2 trees of lights, one for each year, at one scale: each light is one
-// merged pull request in the color of its area. The table below has the same numbers in words.
+// dark mode. It opens with a photo from greenstand.org (photo in the data file). Then rows of lights show
+// the 2 years at one scale: each light is one merged pull request in the color of its area. The table
+// below has the same numbers in words.
 import { MONTHS, noBreakDate } from "./estate.mjs";
-import { BULB, HORIZON, SPARK, firework, stars, treeOfLights, treeWidth } from "./rewind-art.mjs";
+import { BULB, SPARK, fieldOfLights, lightColumns, stars } from "./rewind-art.mjs";
 import { FESTIVE } from "./site-colors.mjs";
 import { CHIP_STYLE, PAGE_END_STYLE, TEXT_STYLE, WIDE, areaStyle, esc, siteHead, siteStyle } from "./site-html.mjs";
 
@@ -27,6 +28,9 @@ export const MEASURES = [
 
 // The words of each state of a release, before its date.
 export const STATES = { production: "In production since", live: "Live since", beta: "In beta since" };
+
+// The path of the photo on the site: its path in the repo without "docs/".
+export const photoPath = (photo) => photo.file.replace(/^docs\//, "");
 
 const OTHER = "Other repos";
 const COLUMNS = (v) => ["", v.before, v.year, "Change"];
@@ -68,7 +72,8 @@ export function copyText(data, { siteUrl }) {
   return `${[
     "<!-- Built by .github/scripts/build-rewind.mjs from rewind-2026.json. Do not edit. -->",
     `# ${w.title}`,
-    `This is the text copy of the page for GitHub. The page with the drawings is on the [Pages site](${siteUrl}rewind-${w.year}.html).`,
+    `This is the text copy of the page for GitHub. The page with the lights is on the [Pages site](${siteUrl}rewind-${w.year}.html).`,
+    `![${data.photo.alt}](./${photoPath(data.photo)})`,
     w.lede,
     w.period,
     `## ${HEAD.numbers}`,
@@ -81,6 +86,7 @@ export function copyText(data, { siteUrl }) {
     ...data.releases.flatMap((r) => [`### ${r.title}`, `${r.area ? `${r.area}. ` : ""}${STATES[r.state]} ${noBreakDate(r.date)}.`, r.text, `Proof: ${proofs(r)}.`]),
     `## ${HEAD.how}`,
     w.how.map(([t, d]) => `- **${t}:** ${d}`).join("\n"),
+    `The photo is from [greenstand.org](${data.photo.source}).`,
   ].join("\n\n")}\n`;
 }
 
@@ -92,66 +98,51 @@ const PAGE_STYLE = `${CHIP_STYLE}
   :root, :root:root { color-scheme: dark;
     ${properties(FESTIVE.backgrounds)}
     ${properties(FESTIVE.texts)}
-    ${properties(FESTIVE.paint)}
+    ${properties(FESTIVE.lines)}
     ${properties(FESTIVE.areas, "c-")}
     --edge: transparent; }
-  /* The page has no legend rail: the scene fills the first screen. */
+  /* The page has no legend rail: the photo fills the width. */
   body::before, body::after { display: none; }
   ::selection { color: var(--night); background: var(--gold); }
   .nb { white-space: nowrap; }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* The scene: the sky, the title, and the 2 trees on the hill. --foot is the height of the ground
-     under the trees: the captions (--caption), the hint (--hint), and a padding. */
-  .scene { --caption: 5.6rem; --hint: 3.4rem; --foot: calc(var(--caption) + var(--hint) + 1.6rem); --glow: clamp(8rem, 27vw, 22rem);
-    position: relative; isolation: isolate; overflow: hidden; background: var(--stars) center top, var(--night); }
-  .scene::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: var(--foot); background: var(--ground); }
-  .scene .back { box-sizing: border-box; max-width: 76rem; margin-inline: auto; padding: 1.6rem 1.25rem 0; font: 500 .98rem/1.3 var(--display); font-stretch: 87.5%; }
-  /* A star behind a letter looks like an accent, so the text of the sky has a plain ground. */
-  .scene .back a, .scene .words, .sky > :is(h2, p), .months .is b { background: var(--night); }
-  .scene .back a { display: inline-block; padding-block: .15rem; color: var(--ink); text-decoration-color: transparent; }
-  .scene .back a:hover { text-decoration-color: currentColor; }
-  .scene .stage { display: grid; grid-template-columns: minmax(0, var(--before)) minmax(0, var(--now)); align-items: end; max-width: 76rem; margin-inline: auto;
-    padding: 0 1.25rem 1.6rem; box-sizing: border-box; }
-  .scene .words { grid-column: 1 / -1; justify-self: start; box-shadow: -.8rem 0 var(--night), .8rem 0 var(--night); margin-bottom: 5.5rem; }
-  .scene h1 { max-width: 10em; margin: 1.4rem 0 1rem; font-size: clamp(1.8rem, 9.2vw, 4.2rem); font-weight: 820; font-stretch: 112%; line-height: .98;
+  /* The banner: the photo on the full width. Its lower part goes into the ground, and the title lies there.
+     --title is the size of the title: the shade follows it, so the title keeps its contrast at each width. */
+  :root { --title: min(9.2vw, 1.2rem + 4.2vw, 4.2rem); }
+  .banner { position: relative; isolation: isolate; }
+  .banner .photo { position: relative; z-index: -1; height: clamp(27rem, 49.7vw, 46rem); overflow: hidden; background: var(--surface); }
+  .banner img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 69% 50%; }
+  .banner .photo::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--title) * 5.2);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ground) 76%, transparent) 46%, var(--ground)); }
+  .banner .back { position: absolute; top: 1rem; left: max(1.25rem, calc((100% - 60rem) / 2)); font: 500 .98rem/1.3 var(--display); font-stretch: 87.5%; }
+  .banner .back a { display: inline-block; padding: .45rem .8rem; color: var(--ink); background: var(--ground); text-decoration-color: transparent; }
+  .banner .back a:hover { text-decoration-color: currentColor; }
+  .words, .years { box-sizing: border-box; max-width: 62.5rem; margin-inline: auto; padding-inline: 1.25rem; }
+  .words { position: relative; z-index: 1; }
+  .words h1 { max-width: 10em; margin: -2.55em 0 .35em; font-size: var(--title); font-weight: 820; font-stretch: 112%; line-height: .98;
     letter-spacing: -.03em; }
-  .scene h1 b { color: var(--gold); font-weight: inherit; }
-  .lede { max-width: 34rem; margin: 0; font-size: 1.15rem; line-height: 1.55; }
-  .year { display: flex; flex-direction: column; margin: 0; text-align: center; }
-  .year figcaption { box-sizing: border-box; height: var(--caption); padding-top: .9rem; font: 600 1rem/1.2 var(--display); font-stretch: 87.5%; }
-  .year .total { display: block; font: 700 clamp(1.7rem, 1.2rem + 1.8vw, 2.8rem)/1.1 var(--display); font-stretch: 75%; font-variant-numeric: tabular-nums; }
-  .year.now .total { color: var(--gold); font-size: clamp(2.5rem, 2rem + 2vw, 3.6rem); font-weight: 780; line-height: 1; letter-spacing: -.02em; }
-  .horizon { position: absolute; z-index: -1; left: 0; bottom: calc(var(--foot) - .08 * var(--glow)); width: 100%; height: var(--glow); }
-  .dusk-1 { fill: var(--dusk-1); } .dusk-2 { fill: var(--dusk-2); } .dusk-3 { fill: var(--dusk-3); } .dusk-4 { fill: var(--dusk-4); }
-  .hill { fill: var(--hill); } .land { fill: var(--ground); }
-  .tree { display: block; width: 100%; height: auto; overflow: visible; }
-  .tier { fill: var(--crown); } .tier.far { fill: var(--crown-far); }
-  .trunk { fill: var(--bark); }
-  .limbs { fill: none; stroke: var(--bark); stroke-width: .05; stroke-linecap: round; }
-  .lights path { fill: none; stroke: var(--area); stroke-width: .72; stroke-linecap: round; }
-  .lights .glow { stroke-width: 1.3; stroke-opacity: .26; }
-  .burst { fill: none; stroke: var(--spark); stroke-linecap: round; }
-  .hint { grid-column: 1 / -1; height: var(--hint); margin: 0; color: var(--muted); text-align: center; }
-  @media ${WIDE} {
-    .scene { --caption: 6rem; --hint: 1.8rem; }
-    .scene .words { margin-bottom: 1.5rem; }
-    .scene h1 { font-size: clamp(3.4rem, 1.2rem + 4vw, 4.7rem); }
-    .lede { max-width: 26rem; }
-    /* The tree of this year rises beside the lede. */
-    .scene .year.now { margin-top: -7rem; }
-  }
+  .words h1 b { color: var(--gold); font-weight: inherit; }
+  .lede { max-width: 38rem; margin: 0; font-size: 1.15rem; line-height: 1.55; }
 
-  /* One authored moment: the lights go on, area by area, and then the fireworks open. The page
-     without motion is the end of it. */
+  /* The 2 years: rows of lights at one scale. The busier year fills the width. */
+  .years { margin-block: 2.6rem 0; }
+  .year { margin: 0 0 1.5rem; }
+  .year figcaption { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .6rem; font: 600 1.05rem/1.2 var(--display); font-stretch: 87.5%; }
+  .year .total { font: 700 clamp(1.7rem, 1.2rem + 1.8vw, 2.8rem)/1 var(--display); font-stretch: 75%; font-variant-numeric: tabular-nums; }
+  .year.now .total { color: var(--gold); font-size: clamp(2.5rem, 2rem + 2vw, 3.6rem); font-weight: 780; letter-spacing: -.02em; }
+  .field { display: block; width: calc(var(--share) * 100%); height: auto; overflow: visible; }
+  .lights path { fill: none; stroke: var(--area); stroke-width: .56; stroke-linecap: round; }
+  .lights .glow { stroke-width: .92; stroke-opacity: .2; }
+  .hint { margin: 0; color: var(--muted); }
+
+  /* One authored moment: the lights go on, area by area. The page without motion is the end of it. */
   @media (prefers-reduced-motion: no-preference) {
     .lights { animation: light-up .9s cubic-bezier(.16, 1, .3, 1) calc(.15s + var(--i) * .14s) backwards; }
-    .burst { animation: open 1.3s cubic-bezier(.16, 1, .3, 1) calc(1.1s + var(--i) * .35s) backwards; }
   }
   @keyframes light-up { from { opacity: .12; } }
-  @keyframes open { from { opacity: 0; transform: scale(.15); } }
 
-  /* The text below the scene, in one column in the middle. */
+  /* The text below the lights, in one column in the middle. */
   main { max-width: none; padding: 0 1.25rem 2.5rem; }
   main > * { margin-inline: auto; }
   h2 { margin-block: 4.5rem 1rem; padding-top: 0; border-top: 0; font-size: clamp(1.8rem, 1.5rem + 1.2vw, 2.4rem); font-weight: 780;
@@ -165,8 +156,8 @@ const PAGE_STYLE = `${CHIP_STYLE}
   tbody th { font: inherit; background: none; }
   td { font: 500 1.2rem/1.35 var(--display); font-stretch: 75%; font-variant-numeric: tabular-nums; }
   td.this { color: var(--gold); font-weight: 720; }
-  .scroll.areas { margin-top: 1rem; }
-  /* The chip is a light: the same color and the same round form as on the trees. */
+  .scroll.areas { margin-top: 2.5rem; }
+  /* The chip is a light: the same color and the same round form as above. */
   .areas .area { display: inline-flex; align-items: baseline; }
   .chip { flex: none; border-radius: 50%; }
   .areas th, .areas td { padding-block: .42rem; }
@@ -179,6 +170,8 @@ const PAGE_STYLE = `${CHIP_STYLE}
   main > .sky { max-width: none; margin: 5rem -1.25rem 0; }
   .sky > * { max-width: 60rem; margin-inline: auto; }
   .sky > h2 { margin-top: 3rem; }
+  /* A star behind a letter looks like an accent, so the text of the sky has a plain ground. */
+  .sky > :is(h2, p), .months .is b { background: var(--night); }
   .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin: 1.5rem auto 0; padding: 0; list-style: none; }
   .months li { margin: 0; }
   .months .pair { position: relative; height: 17rem; }
@@ -216,24 +209,15 @@ const PAGE_STYLE = `${CHIP_STYLE}
   .how dd { margin: .2rem 0 0; }
 ${PAGE_END_STYLE}
   @media (forced-colors: active) {
-    .tree, .bulb, .spark, .chip, .months .pair > span, .key .dot { forced-color-adjust: none; }
-    .scene, .sky, .scene .back a, .scene .words, .sky > :is(h2, p), .months .is b { background: none; } .scene::after, .horizon { display: none; } }
-  /* Paper: dark text on white, with the trees, the rockets, and the bulbs in their colors. */
+    .field, .bulb, .spark, .chip, .months .pair > span, .key .dot { forced-color-adjust: none; }
+    .sky, .sky > :is(h2, p), .months .is b { background: none; } .banner .photo::after { display: none; } .words h1 { margin-top: .6em; } }
+  /* Paper: dark text on white, with the photo, the lights, the rockets, and the bulbs in their colors. */
   @media print {
     :root:root { color-scheme: light; --ground: #fff; --night: #fff; --ink: #1b2420; --muted: #56625a; --link: #2c5d84; --gold: #7a5a12; --coral: #9e3f4b; --line: #c5cec3; --edge: #56625a; }
-    .scene, .sky { background: none; } .scene::after, .horizon, .burst { display: none; }
-    .tree, .bulb, .spark, .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sky { background: none; } .banner .photo { height: auto; } .banner .photo::after, .banner .back { display: none; } .words h1 { margin-top: .6em; }
+    .lights .glow { stroke: var(--muted); stroke-width: .66; stroke-opacity: 1; }
+    .field, .bulb, .spark, .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .releases > li, .months, tr { break-inside: avoid; } }`;
-
-// The fireworks above the tree of this year, in the units of its box (k is the root of the count).
-const skyOf = (n) => {
-  const k = Math.sqrt(n);
-  return [
-    { x: 0.72, y: -2.02, r: 0.36, color: "gold", seed: 11 },
-    { x: -0.12, y: -2.2, r: 0.25, color: "coral", seed: 23 },
-    { x: 1.3, y: -1.52, r: 0.2, color: "link", seed: 37 },
-  ].map((f, i) => firework({ ...f, x: f.x * k, y: f.y * k, r: f.r * k, i })).join("");
-};
 
 export function pageHtml(data, { areas, copyUrl, org }) {
   const w = viewOf(data);
@@ -243,9 +227,10 @@ export function pageHtml(data, { areas, copyUrl, org }) {
   const inArea = (n, names) => names.reduce((s, name) => s + (n.repos[name] ?? 0), 0);
   const other = (n) => Object.entries(n.repos).reduce((s, [name, c]) => s + (known.has(name) ? 0 : c), 0);
   const rows = [...groups.map((g) => ({ ...g, a: inArea(w.was, g.names), b: inArea(w.now, g.names) })), { title: OTHER, style: "--area: var(--c-other)", a: other(w.was), b: other(w.now) }].filter((r) => r.a || r.b);
-  const tree = (year, n, key, name) => `<figure class="year ${name}">
-${treeOfLights(rows.filter((r) => r[key]).map((r) => ({ style: r.style, n: r[key] })), { seed: Number(year), sky: name === "now" ? skyOf(n.merged) : "" })}
+  const columns = Math.max(lightColumns(w.was.merged), lightColumns(w.now.merged));
+  const lights = (year, n, key, name) => `<figure class="year ${name}" style="--share: ${(lightColumns(n.merged) / columns).toFixed(4)}">
 <figcaption><span class="total">${count(n.merged)}</span> merged in ${year}</figcaption>
+${fieldOfLights(rows.filter((r) => r[key]).map((r) => ({ style: r.style, n: r[key] })))}
 </figure>`;
   const table = (name, caption, first, list) => `<div class="scroll ${name}"><table>
 <caption class="hidden">${caption}</caption>
@@ -278,7 +263,7 @@ ${list.map((r) => `<tr><th scope="row">${r.label}</th><td>${count(r.a)}</td><td 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${w.title}</title>
 <meta name="description" content="Greenstand in ${w.year}: ${w.now.merged} merged pull requests after ${w.was.merged} in ${w.before}, and the significant releases of the year.">
-${siteHead(".").replace(/(name="theme-color" content=")[^"]*/g, `$1${FESTIVE.backgrounds.night}`)}
+${siteHead(".").replace(/(name="theme-color" content=")[^"]*/g, `$1${FESTIVE.backgrounds.ground}`)}
 <style>
 ${siteStyle(".")}
 ${TEXT_STYLE}
@@ -287,16 +272,18 @@ ${PAGE_STYLE}
 </style>
 </head>
 <body>
-<header class="scene">
-${HORIZON}
+<header>
+<div class="banner">
+<div class="photo"><img src="./${photoPath(data.photo)}" width="${data.photo.width}" height="${data.photo.height}" alt="${esc(data.photo.alt)}" fetchpriority="high"></div>
 <nav class="back"><a href="./">&larr; All viewers</a></nav>
-<div class="stage" style="--before: ${treeWidth(w.was.merged)}fr; --now: ${treeWidth(w.now.merged)}fr">
+</div>
 <div class="words">
 <h1>${w.title.replace(w.year, `<b>${w.year}</b>`)}</h1>
 <p class="lede">${esc(w.lede)}</p>
 </div>
-${tree(w.before, w.was, "a", "before")}
-${tree(w.year, w.now, "b", "now")}
+<div class="years">
+${lights(w.before, w.was, "a", "before")}
+${lights(w.year, w.now, "b", "now")}
 <p class="hint">Each light is one merged pull request, in the color of its area.</p>
 </div>
 </header>
@@ -322,7 +309,7 @@ ${data.releases.map(release).join("\n")}
 <dl class="how">
 ${w.how.map(([t, d]) => `<dt>${t}</dt><dd>${esc(d).replace("the contributors page", '<a href="./contributors.html">the contributors page</a>')}</dd>`).join("\n")}
 </dl>
-<footer class="page-end"><p>The numbers come from <a href="https://github.com/${org}">the public repos of Greenstand on GitHub</a>.${copyUrl ? ` <a href="${esc(copyUrl)}">Read the text copy of this page on GitHub</a>.` : ""}</p></footer>
+<footer class="page-end"><p>The numbers come from <a href="https://github.com/${org}">the public repos of Greenstand on GitHub</a>. The photo is from <a href="${esc(data.photo.source)}">greenstand.org</a>.${copyUrl ? ` <a href="${esc(copyUrl)}">Read the text copy of this page on GitHub</a>.` : ""}</p></footer>
 </main>
 </body>
 </html>

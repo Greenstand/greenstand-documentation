@@ -58,14 +58,11 @@ export const DIAGRAM_NODE_TINT = 30;
 
 // The festive colors of the yearly rewind page (rewind-page.mjs, DESIGN.md): a New Year night, the
 // same in light and in dark mode, so each color is one value. check-site-colors.mjs checks the text
-// on the backgrounds, the area colors against the crown of a tree, and the area colors against each
-// other.
+// and the area colors on the backgrounds, and the area colors against each other.
 export const FESTIVE = {
   backgrounds: { night: "#0e1a3c", ground: "#0b1f22", surface: "#123130" },
   texts: { ink: "#fdf3df", muted: "#b7c6b8", link: "#8fd0ff", gold: "#ffc93c", coral: "#ff8b78" },
-  // Decoration and lines. Text does not lie on them.
-  paint: { line: "#2a4a46", crown: "#14493d", "crown-far": "#0f3b34", bark: "#5b3426", hill: "#123640",
-    "dusk-1": "#33265e", "dusk-2": "#6d2f63", "dusk-3": "#c24a5a", "dusk-4": "#f2914c" },
+  lines: { line: "#2a4a46" },
   // The lit color of each area color (AREA_COLORS), and of the repos with no area ("other").
   areas: { ink: "#fffff8", evergreen: "#12b886", cropland: "#e06a35", shrub: "#fff14a", wetland: "#25b6ff",
     deciduous: "#a3c511", "mixed-forest": "#c4fbbf", "bare-ground": "#a6a2a8", other: "#c981c3" },

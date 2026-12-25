@@ -14,11 +14,11 @@
 //          before the date of its entry (GITHUB_TOKEN, if set). CI runs it only when the data file or this script changes.
 //        node build-rewind.mjs --collect <YYYY-MM-DD>  count from 1 January to this last day (a day
 //          that is over in UTC), and to the same day of the year before, and write the numbers (GITHUB_TOKEN; about 1 minute)
-//        node build-rewind.mjs --site <dir>  write <dir>/rewind-2026.html
-import { existsSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+//        node build-rewind.mjs --site <dir>  write <dir>/rewind-2026.html, and copy the photo of its banner
+import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { EM_DASH, REWIND_COPY as COPY, REWIND_DATA as DATA, answerStatus, docsBlobUrl, githubApi, isObject, isText, loadEstate, parseJson, plural, readDocsFile, root } from "./estate.mjs";
-import { MEASURES, STATES, copyText, pageHtml } from "./rewind-page.mjs";
+import { MEASURES, STATES, copyText, pageHtml, photoPath } from "./rewind-page.mjs";
 import { SITE_LOOK_FILES, undefinedProperties } from "./site-html.mjs";
 
 const SCRIPT = ".github/scripts/build-rewind.mjs";
@@ -98,6 +98,17 @@ function checkReleases(data) {
     if (r.area !== null && !titles.includes(r.area)) errors.push(`${DATA}: ${name}.area must be null or an area of estate.json with repos`);
     if (!Object.hasOwn(STATES, r.state)) errors.push(`${DATA}: ${name}.state must be one of ${Object.keys(STATES).join(", ")}`);
   });
+}
+
+// Check the photo of the banner: a file in docs/ (the site has its own copy), its size, its words for
+// screen readers, and the page of greenstand.org that shows it.
+function checkPhoto({ photo }) {
+  if (!isObject(photo)) return errors.push(`${DATA}: photo must be an object`);
+  if (typeof photo.file !== "string" || !/^docs\/[\w-]+\/[\w-]+\.(webp|jpg|png)$/.test(photo.file)) errors.push(`${DATA}: photo.file must be an image in a folder of docs/`);
+  else if (!existsSync(join(root, photo.file))) errors.push(`${DATA}: ${photo.file} is missing`);
+  for (const side of ["width", "height"]) if (!isCount(photo[side]) || !photo[side]) errors.push(`${DATA}: photo.${side} must be a count of pixels`);
+  if (!isText(photo.alt)) errors.push(`${DATA}: photo.alt must be a text`);
+  if (typeof photo.source !== "string" || !/^https:\/\/greenstand\.org\/[\w/-]*$/.test(photo.source)) errors.push(`${DATA}: photo.source must be a page of greenstand.org`);
 }
 
 const data = readDocsFile(DATA, errors, (text) => {
@@ -257,6 +268,7 @@ if (mode === "collect") {
 checkNumbers(data);
 exitOnErrors();
 checkReleases(data);
+checkPhoto(data);
 exitOnErrors();
 
 // ---------- the page, the text copy, and the checks ----------
@@ -280,6 +292,9 @@ if (mode === "evidence") {
   const html = pageHtml(data, { areas, copyUrl: sha ? docsBlobUrl(estate, sha, COPY) : null, org: estate.sourceOrg });
   for (const n of undefinedProperties(html)) errors.push(`${PAGE}: the page uses var(--${n}), but nothing defines --${n}`);
   exitOnErrors();
+  const photo = join(value, photoPath(data.photo));
+  mkdirSync(dirname(photo), { recursive: true });
+  copyFileSync(join(root, data.photo.file), photo);
   writeFileSync(join(value, PAGE), html);
   console.log(`wrote ${join(value, PAGE)} (${summary})`);
 } else {

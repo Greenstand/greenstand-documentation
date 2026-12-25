@@ -93,6 +93,13 @@
       }
     }
   },
+  "photo": {
+    "file": "docs/rewind-2026/young-trees-low-sun.webp",
+    "width": 1536,
+    "height": 763,
+    "alt": "Young trees in the dark soil of a field. Behind them, two people walk between old trees, and the sun is low.",
+    "source": "https://greenstand.org/blog/detail/how-much-does-it-cost-to-grow-a-tree"
+  },
   "releases": [
     {
       "title": "Send tokens with a link or a QR code",

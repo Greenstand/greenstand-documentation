@@ -2,7 +2,9 @@
 
 # The Greenstand 2026 rewind
 
-This is the text copy of the page for GitHub. The page with the drawings is on the [Pages site](https://greenstand.github.io/greenstand-documentation/rewind-2026.html).
+This is the text copy of the page for GitHub. The page with the lights is on the [Pages site](https://greenstand.github.io/greenstand-documentation/rewind-2026.html).
+
+![Young trees in the dark soil of a field. Behind them, two people walk between old trees, and the sun is low.](./rewind-2026/young-trees-low-sun.webp)
 
 Greenstand merged 510 pull requests in 2026. That is 2.3 times the 220 of 2025. Thank you to each person who made one.
 
@@ -98,3 +100,5 @@ Proof: [map tiles](https://github.com/Greenstand/treetracker-tile-server/pull/14
 - **First merged pull request:** The person had no merged pull request in a public Greenstand repo before that year.
 - **Releases:** Releases on the GitHub pages of the public repos. Pre-releases count too. Some repos make a release after each merge, so a high number does not mean large changes. A repo that makes no releases on GitHub, for example the Android app, is not in this number.
 - **What is not here:** Private repos do not count. The page gives no names. To see who contributed this quarter, open the contributors page.
+
+The photo is from [greenstand.org](https://greenstand.org/blog/detail/how-much-does-it-cost-to-grow-a-tree).
