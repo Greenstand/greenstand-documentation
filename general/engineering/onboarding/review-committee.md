@@ -23,9 +23,9 @@ Each repo needs **at least 2 reviewers**, so one can cover when another is busy.
 | Area | Repo | What it is | Maintainers | Reviewers |
 | --- | --- | --- | --- | --- |
 | Core API | [treetracker-api](https://github.com/Greenstand/treetracker-api) | Captures and trees (core data) | `@Kpoke`, `@dadiorchen` | |
-| Core API | [treetracker-query-api](https://github.com/Greenstand/treetracker-query-api) | Read API for the map and apps | `@dadiorchen`, `@mahdi2ba` | |
+| Core API | [treetracker-query-api](https://github.com/Greenstand/treetracker-query-api) | Read API for the map and apps | `@dadiorchen`, `@mahdi2ba` | `@Huy-Nguyen-74` |
 | Core API | [images-api](https://github.com/Greenstand/images-api) | Resizes images | `@Kpoke` | |
-| Admin | ⭐ [treetracker-admin-api](https://github.com/Greenstand/treetracker-admin-api) | Admin panel backend | `@dadiorchen`, `@nmcharlton` | |
+| Admin | ⭐ [treetracker-admin-api](https://github.com/Greenstand/treetracker-admin-api) | Admin panel backend | `@dadiorchen`, `@nmcharlton` | `@mmerlyn` |
 | Admin | ⭐ [treetracker-admin-client](https://github.com/Greenstand/treetracker-admin-client) | Admin panel screens | `@dadiorchen`, `@samwel141` | |
 | Admin | [treetracker-stakeholder-api](https://github.com/Greenstand/treetracker-stakeholder-api) | Organizations | `@Kpoke` | |
 | Wallet | [treetracker-wallet-api](https://github.com/Greenstand/treetracker-wallet-api) | Tokens and transfers | `@Kpoke`, `@dadiorchen` | |
@@ -37,6 +37,7 @@ Each repo needs **at least 2 reviewers**, so one can cover when another is busy.
 | Mobile | [treetracker-ios](https://github.com/Greenstand/treetracker-ios) | Grower app for iOS | `@alexcornforth` | |
 | Data ingest | [treetracker-field-data](https://github.com/Greenstand/treetracker-field-data) | Receives captures from phones | `@Kpoke` | |
 | Data ingest | [treetracker-airflow-dags](https://github.com/Greenstand/treetracker-airflow-dags) | Scheduled data jobs | `@Kpoke` | |
+| Data ingest | [treetracker-database](https://github.com/Greenstand/treetracker-database) | Shared database migrations | `@dadiorchen` | |
 | Infrastructure | [treetracker-infrastructure](https://github.com/Greenstand/treetracker-infrastructure) | Servers and clusters | `@dadiorchen`, `@mahdi2ba` | |
 | Docs | [greenstand-documentation](https://github.com/Greenstand/greenstand-documentation) | This documentation | `@Davidezrajay` | |
 
