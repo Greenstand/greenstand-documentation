@@ -187,7 +187,7 @@ Repos: [treetracker-admin-client](../repos/treetracker-admin-client/README.md), 
 
 ## Web map
 
-Repos: [treetracker-web-map-client](../repos/treetracker-web-map-client/README.md), [treetracker-tile-server](../repos/treetracker-tile-server/README.md)
+Repos: [treetracker-web-map-client](../repos/treetracker-web-map-client/README.md), [treetracker-web-map-api](../repos/treetracker-web-map-api/README.md), [treetracker-tile-server](../repos/treetracker-tile-server/README.md)
 
 <details>
 <summary>Web Map · 26 items</summary>

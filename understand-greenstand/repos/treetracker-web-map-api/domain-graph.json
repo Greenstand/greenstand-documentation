@@ -1,0 +1,2661 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "treetracker-web-map-api",
+    "languages": [
+      "dockerfile",
+      "javascript",
+      "json",
+      "markdown",
+      "shell",
+      "sql",
+      "yaml"
+    ],
+    "frameworks": [
+      "Express",
+      "Jest",
+      "Docker",
+      "GitHub Actions"
+    ],
+    "description": "An Express API over PostgreSQL that gives the Treetracker web map its tree points, clusters, and zoom targets for a map view, the details of one tree, entity records of organizations and persons, and the nearest tree or cluster to a point.",
+    "analyzedAt": "2026-12-13T07:47:31Z",
+    "gitCommitHash": "22add6aa8ba72a938dad45d549d4d2190f6a68b5"
+  },
+  "nodes": [
+    {
+      "id": "domain:browse-the-tree-map",
+      "type": "domain",
+      "name": "Browse the Tree Map",
+      "summary": "The web map asks `GET /trees` for the content of one map view, and `Map`, the query planner of the route, picks what to show by map mode and zoom level. In the default map mode, the answer gives tree points above zoom level 15, precomputed clusters at zoom levels 12 to 15, region clusters below, and zoom targets up to zoom level 9. `GET /nearest` gives the nearest region cluster, precomputed cluster, or active tree to a point.",
+      "tags": [
+        "web-map",
+        "map-view",
+        "tree-points",
+        "clusters",
+        "zoom-target"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entities": [
+          "Tree",
+          "Tree point",
+          "Region cluster",
+          "Precomputed cluster",
+          "Zoom target",
+          "Map mode",
+          "Map bounds",
+          "Zoom level",
+          "Web map",
+          "Map (query planner)"
+        ],
+        "businessRules": [
+          "`GET /trees` answers the map rows in `data` and the zoom targets in `zoomTargets`.",
+          "A request value of the wrong type gets HTTP 422 before any statement runs.",
+          "In the default map mode, `Map.init` picks tree points above zoom level 15.",
+          "In the default map mode, `Map.init` picks precomputed clusters at zoom levels 12 to 15.",
+          "In the default map mode, `Map.init` picks region clusters below zoom level 12.",
+          "In the default map mode, `Map.init` adds a zoom target builder up to zoom level 9.",
+          "Precomputed clusters are the zoom level 14 rows of the `clusters` table.",
+          "A region cluster counts the rows of `active_tree_region` of one region at the zoom level of the request.",
+          "A zoom target is the subregion with the most trees two zoom levels deeper than its region.",
+          "Tree points show only active trees.",
+          "A tree id or a tree name picks the single tree map mode.",
+          "The single tree map mode has no zoom target builder.",
+          "The express-lru cache of `GET /trees` keeps up to 1000 answers for 4 hours.",
+          "The cache skips each request with map bounds.",
+          "`GET /nearest` reads `active_tree_region` up to zoom level 11.",
+          "`GET /nearest` reads `clusters` at zoom levels 12 to 14.",
+          "This `clusters` lookup of `GET /nearest` has no zoom level filter.",
+          "`GET /nearest` reads active trees from zoom level 15.",
+          "At zoom level 15, `GET /nearest` reads trees. At the same zoom level, the default map mode of `GET /trees` shows precomputed clusters."
+        ],
+        "crossDomainInteractions": [
+          "The cluster job (`npm run update-db`) refreshes `active_tree_region`. It also rewrites the zoom level 14 rows of `clusters`. The region cluster, precomputed cluster, zoom target, and nearest statements read these two tables.",
+          "The filtered map modes run on the same `GET /trees` route, with its request checks, its cache, and its answer.",
+          "Each tree point carries the tree `id`. `GET /tree` takes this value as `tree_id`."
+        ]
+      }
+    },
+    {
+      "id": "flow:load-the-default-map-view",
+      "type": "flow",
+      "name": "Load the Default Map View",
+      "summary": "The web map sends `GET /trees` with a zoom level, a cluster radius, and map bounds. In the default map mode, `Map.init` picks tree points, precomputed clusters, or region clusters by zoom level and adds zoom targets up to zoom level 9, and the route answers both.",
+      "tags": [
+        "trees-route",
+        "default-map-mode",
+        "map-view"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:load-the-default-map-view:use-the-answer-cache",
+      "type": "step",
+      "name": "Use the answer cache",
+      "filePath": "src/app.js",
+      "lineRange": [
+        13,
+        20
+      ],
+      "summary": "The express-lru cache of `GET /trees` keeps up to 1000 answers for 4 hours and gives a kept answer again. It skips each request with map bounds.",
+      "tags": [
+        "cache",
+        "express-lru"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:load-the-default-map-view:check-the-request-values",
+      "type": "step",
+      "name": "Check the request values",
+      "filePath": "src/requestChecks.js",
+      "lineRange": [
+        109,
+        121
+      ],
+      "summary": "`checkTreesQuery` checks each `/trees` value that `Map` reads by its type. A value of the wrong type gets HTTP 422 from `HttpError` before any statement runs.",
+      "tags": [
+        "request-checks",
+        "http-422"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:load-the-default-map-view:pick-the-builder-by-zoom-level",
+      "type": "step",
+      "name": "Pick the builder by zoom level",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        190,
+        210
+      ],
+      "summary": "In the default map mode, `Map.init` picks `SQLCase2` above zoom level 15, `SQLCase4` at zoom levels 12 to 15, and `SQLCase1` below. Up to zoom level 9, it also adds `SQLZoomTargetCase1V2` with the map bounds and the zoom level.",
+      "tags": [
+        "query-planner",
+        "map-mode",
+        "zoom-level"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:load-the-default-map-view:count-trees-per-region",
+      "type": "step",
+      "name": "Count trees per region",
+      "filePath": "src/models/sqls/SQLCase1.js",
+      "lineRange": [
+        107,
+        125
+      ],
+      "summary": "`SQLCase1.getQuery` selects the region clusters of `active_tree_region` at the zoom level: the region id, the GeoJSON centroid, the region type, and the tree count. It keeps the regions whose centroid lies in the map bounds.",
+      "tags": [
+        "region-cluster",
+        "postgis"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:load-the-default-map-view:read-precomputed-clusters",
+      "type": "step",
+      "name": "Read precomputed clusters",
+      "filePath": "src/models/sqls/SQLCase4.js",
+      "lineRange": [
+        23,
+        37
+      ],
+      "summary": "`SQLCase4.getQuery` selects the location and the tree count of the zoom level 14 rows of `clusters` whose location lies in the map bounds.",
+      "tags": [
+        "precomputed-cluster",
+        "postgis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:load-the-default-map-view:select-tree-points",
+      "type": "step",
+      "name": "Select tree points",
+      "filePath": "src/models/sqls/SQLCase2.js",
+      "lineRange": [
+        127,
+        149
+      ],
+      "summary": "`SQLCase2.getQuery` selects the id, the latitude, and the longitude of each active tree in the map bounds as a tree point.",
+      "tags": [
+        "tree-points",
+        "postgis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:load-the-default-map-view:find-zoom-targets",
+      "type": "step",
+      "name": "Find zoom targets",
+      "filePath": "src/models/sqls/SQLZoomTargetCase1.js",
+      "lineRange": [
+        39,
+        76
+      ],
+      "summary": "For each region with active trees at the zoom level and a centroid in the map bounds, the statement picks the subregion two zoom levels deeper with the most trees. Each zoom target has the region id, the subregion id, its tree total, its zoom level, and its GeoJSON centroid.",
+      "tags": [
+        "zoom-target",
+        "region-cluster"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "step:load-the-default-map-view:answer-the-map-view",
+      "type": "step",
+      "name": "Answer the map view",
+      "filePath": "src/app.js",
+      "lineRange": [
+        41,
+        48
+      ],
+      "summary": "The route runs `Map.init`, `Map.getPoints`, and `Map.getZoomTargets`. It answers HTTP 200 with the map rows in `data` and the zoom targets in `zoomTargets`.",
+      "tags": [
+        "trees-route",
+        "answer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:show-one-tree-on-the-map",
+      "type": "flow",
+      "name": "Show One Tree on the Map",
+      "summary": "A `treeid` or a `tree_name` value on `GET /trees` picks the single tree map mode. The answer has the tree point of that tree when the tree is active.",
+      "tags": [
+        "trees-route",
+        "single-tree-map-mode"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:show-one-tree-on-the-map:pick-the-single-tree-builder",
+      "type": "step",
+      "name": "Pick the single tree builder",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        32,
+        40
+      ],
+      "summary": "`Map.init` takes the `treeid` value first and the `tree_name` value second. It gives the value to a `SQLCase2` builder with `addTreeFilter` or `addTreeNameFilter`, and it adds no zoom target builder.",
+      "tags": [
+        "query-planner",
+        "map-mode"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-one-tree-on-the-map:filter-by-tree-id-or-name",
+      "type": "step",
+      "name": "Filter by tree id or tree name",
+      "filePath": "src/models/sqls/SQLCase2.js",
+      "lineRange": [
+        45,
+        52
+      ],
+      "summary": "`SQLCase2.getFilter` keeps the tree whose `trees.id` matches the tree id, or whose `trees.name` matches the tree name.",
+      "tags": [
+        "filter",
+        "tree"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-one-tree-on-the-map:select-the-active-tree-point",
+      "type": "step",
+      "name": "Select the active tree point",
+      "filePath": "src/models/sqls/SQLCase2.js",
+      "lineRange": [
+        127,
+        149
+      ],
+      "summary": "`SQLCase2.getQuery` selects the id, the latitude, and the longitude of the matching tree, and only an active tree matches.",
+      "tags": [
+        "tree-points"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-one-tree-on-the-map:answer-the-tree-point",
+      "type": "step",
+      "name": "Answer the tree point",
+      "filePath": "src/app.js",
+      "lineRange": [
+        44,
+        48
+      ],
+      "summary": "The route answers the tree point in `data`. The answer has no `zoomTargets` field, because the single tree map mode has no zoom target builder.",
+      "tags": [
+        "trees-route",
+        "answer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:find-the-nearest-trees",
+      "type": "flow",
+      "name": "Find the Nearest Trees",
+      "summary": "The web map sends `GET /nearest` with a zoom level, a longitude, and a latitude. The route picks one table by zoom level band and answers the nearest region cluster centroid, precomputed cluster, or active tree as a GeoJSON point.",
+      "tags": [
+        "nearest-route",
+        "postgis"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "GET /nearest",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:find-the-nearest-trees:read-the-point-and-zoom-level",
+      "type": "step",
+      "name": "Read the point and the zoom level",
+      "filePath": "src/api/nearest.js",
+      "lineRange": [
+        28,
+        35
+      ],
+      "summary": "The route reads the zoom level as an integer and the longitude and the latitude as numbers, and it checks them with chai. A failed check gets HTTP 500.",
+      "tags": [
+        "nearest-route",
+        "request-checks"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:find-the-nearest-trees:find-the-nearest-region-centroid",
+      "type": "step",
+      "name": "Find the nearest region centroid",
+      "filePath": "src/api/nearest.js",
+      "lineRange": [
+        37,
+        52
+      ],
+      "summary": "Up to zoom level 11, the statement orders the `active_tree_region` rows of that zoom level by distance to the point and keeps the first centroid.",
+      "tags": [
+        "region-cluster",
+        "postgis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:find-the-nearest-trees:find-the-nearest-precomputed-cluster",
+      "type": "step",
+      "name": "Find the nearest precomputed cluster",
+      "filePath": "src/api/nearest.js",
+      "lineRange": [
+        53,
+        66
+      ],
+      "summary": "At zoom levels 12 to 14, the statement keeps the `clusters` location nearest to the point, with no zoom level filter.",
+      "tags": [
+        "precomputed-cluster",
+        "postgis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:find-the-nearest-trees:find-the-nearest-active-tree",
+      "type": "step",
+      "name": "Find the nearest active tree",
+      "filePath": "src/api/nearest.js",
+      "lineRange": [
+        67,
+        83
+      ],
+      "summary": "From zoom level 15, the statement keeps the location of the active tree nearest to the point.",
+      "tags": [
+        "tree",
+        "postgis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:find-the-nearest-trees:answer-the-nearest-point",
+      "type": "step",
+      "name": "Answer the nearest point",
+      "filePath": "src/api/nearest.js",
+      "lineRange": [
+        85,
+        96
+      ],
+      "summary": "The route answers `nearest` as the GeoJSON point of the first row, or null when the statement finds no row. A failure gets HTTP 500 with no body.",
+      "tags": [
+        "nearest-route",
+        "answer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "domain:filter-the-tree-map",
+      "type": "domain",
+      "name": "Filter the Tree Map",
+      "summary": "The web map can show a filtered map: the trees of one grower, of one wallet, of one organization and its child organizations, of one timeline, or of one flavor or certificate token. Each filter is a map mode of `Map.init` on `GET /trees`. Each map mode picks tree points, on-the-fly clusters, or region clusters by zoom level, and the grower and wallet map modes also look at a tree or token count.",
+      "tags": [
+        "web-map",
+        "map-mode",
+        "filter",
+        "grower",
+        "wallet",
+        "organization"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entities": [
+          "Grower",
+          "Wallet",
+          "Token",
+          "Capture",
+          "Organization",
+          "Child organization",
+          "Map name",
+          "Timeline",
+          "Flavor",
+          "Certificate token",
+          "Tree point",
+          "On-the-fly cluster",
+          "Region cluster",
+          "Kind of cluster"
+        ],
+        "businessRules": [
+          "`Map.init` takes the first map mode with a request value in this order: tree id, tree name, grower, wallet, flavor, certificate token, map name, and timeline.",
+          "The `userid` request value is the grower id.",
+          "The code calls the grower `planter`.",
+          "Each map mode picks tree points above zoom level 15.",
+          "The grower map mode counts the trees of the grower first.",
+          "The wallet map mode counts the tokens of the wallet first.",
+          "In the grower and wallet map modes, a count above 2000 gives region clusters at zoom level 15 or below.",
+          "In the grower and wallet map modes, a count of 2000 or less gives on-the-fly clusters at zoom level 15 or below.",
+          "A token belongs to a tree when the `capture_id` of the token matches the tree `uuid`.",
+          "The wallet map mode adds no zoom target builder.",
+          "The grower, flavor, and certificate token map modes add a zoom target builder up to zoom level 9.",
+          "The zoom targets of the grower, flavor, and certificate token map modes have no filter of that map mode.",
+          "An organization map shows the trees of the growers of the organization of the map name and of its child organizations.",
+          "`getEntityRelationshipChildren` gives the child organizations of the organization.",
+          "Only the region clusters of an organization map also count the trees whose planting organization is the organization of the map name.",
+          "At zoom levels 12 to 15, an organization map gets on-the-fly clusters.",
+          "One map name that `Map.init` names in its code gets region clusters at zoom levels 12 to 15.",
+          "The zoom targets of an organization map count only the trees of its growers.",
+          "A timeline map keeps the trees whose `time_created` lies after the first date and before the second date.",
+          "The timeline map mode gets on-the-fly clusters at zoom levels 12 to 15.",
+          "The timeline map mode gets region clusters below zoom level 12.",
+          "The timeline map mode adds no zoom target builder.",
+          "A flavor map keeps the trees whose `app_flavor` attribute in `tree_attributes` matches the flavor.",
+          "The `token` value of `GET /trees` is a certificate token (`certificates.token`), not a wallet token.",
+          "At zoom level 15 or below, the flavor and certificate token map modes get on-the-fly clusters.",
+          "Above zoom level 15, the database rejects the statement of the certificate token map mode.",
+          "`SQLCase2` puts the `certificates` join of that statement after the `WHERE` conditions."
+        ],
+        "crossDomainInteractions": [
+          "The filtered map modes run on the `GET /trees` route of the default map view, with its request checks, its cache, and its `data` and `zoomTargets` answer.",
+          "The region clusters of the grower, wallet, organization, and timeline map modes read the `active_tree_region` view. The cluster job refreshes this view.",
+          "The organization and wallet map modes take the `map_name` and `wallet` request keys. `GET /entities` filters by the same keys."
+        ]
+      }
+    },
+    {
+      "id": "flow:show-a-grower-map",
+      "type": "flow",
+      "name": "Show a Grower Map",
+      "summary": "The `userid` request value picks the grower map mode. `Map.init` counts the trees of the grower. It picks tree points above zoom level 15, region clusters for more than 2000 trees, or on-the-fly clusters, and it adds zoom targets up to zoom level 9.",
+      "tags": [
+        "trees-route",
+        "grower-map-mode",
+        "grower"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:show-a-grower-map:count-the-trees-of-the-grower",
+      "type": "step",
+      "name": "Count the trees of the grower",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        41,
+        51
+      ],
+      "summary": "`Map.init` counts the `trees` rows whose `planter_id` is the grower id of the `userid` value.",
+      "tags": [
+        "grower",
+        "tree-count"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-a-grower-map:pick-the-grower-builder",
+      "type": "step",
+      "name": "Pick the grower builder",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        52,
+        73
+      ],
+      "summary": "Above zoom level 15, `Map.init` picks `SQLCase2` with the grower filter. At zoom level 15 or below, more than 2000 trees give `SQLCase1` and 2000 trees or fewer give `SQLCase3`. Up to zoom level 9, it adds `SQLZoomTargetCase1V2` with no grower filter.",
+      "tags": [
+        "query-planner",
+        "map-mode",
+        "kind-of-cluster"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-grower-map:select-the-grower-tree-points",
+      "type": "step",
+      "name": "Select the grower tree points",
+      "filePath": "src/models/sqls/SQLCase2.js",
+      "lineRange": [
+        83,
+        85
+      ],
+      "summary": "`SQLCase2.getFilter` keeps the tree points whose `trees.planter_id` is the grower id.",
+      "tags": [
+        "tree-points",
+        "grower"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-a-grower-map:count-grower-trees-per-region",
+      "type": "step",
+      "name": "Count grower trees per region",
+      "filePath": "src/models/sqls/SQLCase1.js",
+      "lineRange": [
+        22,
+        38
+      ],
+      "summary": "`SQLCase1` joins `trees` to the `active_tree_region` rows and keeps the trees of the grower, so that each region cluster counts only those trees.",
+      "tags": [
+        "region-cluster",
+        "grower"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-grower-map:cluster-grower-trees-on-the-fly",
+      "type": "step",
+      "name": "Cluster grower trees on the fly",
+      "filePath": "src/models/sqls/SQLCase3.js",
+      "lineRange": [
+        119,
+        140
+      ],
+      "summary": "`SQLCase3.getQuery` groups the active trees of the grower in the map bounds with `ST_ClusterWithin` at the cluster radius. Each on-the-fly cluster has its GeoJSON centroid and its tree count.",
+      "tags": [
+        "on-the-fly-cluster",
+        "postgis",
+        "grower"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-grower-map:add-zoom-targets",
+      "type": "step",
+      "name": "Add zoom targets",
+      "filePath": "src/models/sqls/SQLZoomTargetCase1.js",
+      "lineRange": [
+        39,
+        76
+      ],
+      "summary": "Up to zoom level 9, the zoom target statement ranks the subregions by the count of active trees in `active_tree_region`, with no grower filter.",
+      "tags": [
+        "zoom-target"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "flow:show-a-wallet-map",
+      "type": "flow",
+      "name": "Show a Wallet Map",
+      "summary": "The `wallet` request value picks the wallet map mode. `Map.init` counts the tokens of the wallet. It picks tree points above zoom level 15, region clusters for more than 2000 tokens, or on-the-fly clusters. A token links to a tree through its capture.",
+      "tags": [
+        "trees-route",
+        "wallet-map-mode",
+        "wallet",
+        "token"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:show-a-wallet-map:count-the-tokens-of-the-wallet",
+      "type": "step",
+      "name": "Count the tokens of the wallet",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        75,
+        89
+      ],
+      "summary": "`Map.init` counts the `wallet.token` rows of the `wallet.wallet` row with the wallet name of the request.",
+      "tags": [
+        "wallet",
+        "token",
+        "tree-count"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-a-wallet-map:pick-the-wallet-builder",
+      "type": "step",
+      "name": "Pick the wallet builder",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        91,
+        107
+      ],
+      "summary": "Above zoom level 15, `Map.init` picks `SQLCase2` with the wallet filter. At zoom level 15 or below, more than 2000 tokens give `SQLCase1` and 2000 tokens or fewer give `SQLCase3`. The wallet map mode adds no zoom target builder.",
+      "tags": [
+        "query-planner",
+        "map-mode",
+        "kind-of-cluster"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-wallet-map:join-the-tokens-of-the-wallet",
+      "type": "step",
+      "name": "Join the tokens of the wallet",
+      "filePath": "src/models/sqls/SQLCase2.js",
+      "lineRange": [
+        115,
+        120
+      ],
+      "summary": "`SQLCase2.getJoin` joins `wallet.token` where the `capture_id` of the token matches the tree `uuid`, and then joins `wallet.wallet`.",
+      "tags": [
+        "tree-points",
+        "wallet",
+        "capture"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-a-wallet-map:count-wallet-trees-per-region",
+      "type": "step",
+      "name": "Count wallet trees per region",
+      "filePath": "src/models/sqls/SQLCase1.js",
+      "lineRange": [
+        22,
+        41
+      ],
+      "summary": "`SQLCase1` joins `trees`, `wallet.token`, and `wallet.wallet` to the `active_tree_region` rows and keeps the trees of the tokens of the wallet with that name.",
+      "tags": [
+        "region-cluster",
+        "wallet"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-wallet-map:cluster-wallet-trees-on-the-fly",
+      "type": "step",
+      "name": "Cluster wallet trees on the fly",
+      "filePath": "src/models/sqls/SQLCase3.js",
+      "lineRange": [
+        119,
+        140
+      ],
+      "summary": "`SQLCase3.getQuery` groups the active trees of the tokens of the wallet in the map bounds with `ST_ClusterWithin` at the cluster radius.",
+      "tags": [
+        "on-the-fly-cluster",
+        "postgis",
+        "wallet"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-wallet-map:answer-the-wallet-map",
+      "type": "step",
+      "name": "Answer the wallet map",
+      "filePath": "src/app.js",
+      "lineRange": [
+        44,
+        48
+      ],
+      "summary": "The route answers the map rows in `data`. The answer has no `zoomTargets` field, because the wallet map mode has no zoom target builder.",
+      "tags": [
+        "trees-route",
+        "answer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:show-an-organization-map",
+      "type": "flow",
+      "name": "Show an Organization Map",
+      "summary": "The `map_name` request value picks the organization map mode. Each builder keeps the trees of the growers of the organization with that map name and of its child organizations. `Map.init` picks tree points, on-the-fly clusters, or region clusters by zoom level, and it adds organization zoom targets up to zoom level 9.",
+      "tags": [
+        "trees-route",
+        "organization-map-mode",
+        "organization",
+        "child-organization"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:show-an-organization-map:pick-the-organization-builder",
+      "type": "step",
+      "name": "Pick the organization builder",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        148,
+        172
+      ],
+      "summary": "Above zoom level 15, `Map.init` picks `SQLCase2`. At zoom levels 12 to 15, it picks `SQLCase3`, but one map name in the code gets `SQLCase1`. Below zoom level 12, it picks `SQLCase1`. Up to zoom level 9, it adds `SQLZoomTargetCase1V2` with the map name filter.",
+      "tags": [
+        "query-planner",
+        "map-mode",
+        "kind-of-cluster"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-an-organization-map:find-the-trees-of-the-organization",
+      "type": "step",
+      "name": "Find the trees of the organization",
+      "filePath": "src/models/sqls/SQLCase2.js",
+      "lineRange": [
+        53,
+        82
+      ],
+      "summary": "`SQLCase2.getFilter` keeps the trees whose grower belongs to the organization of the map name or to one of its child organizations, which `getEntityRelationshipChildren` lists.",
+      "tags": [
+        "tree-points",
+        "organization",
+        "child-organization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-an-organization-map:count-organization-trees-per-region",
+      "type": "step",
+      "name": "Count organization trees per region",
+      "filePath": "src/models/sqls/SQLCase1.js",
+      "lineRange": [
+        42,
+        76
+      ],
+      "summary": "`SQLCase1.getFilter` keeps the `active_tree_region` rows of the trees of the growers of the organization and of its child organizations. It also keeps the trees whose `planting_organization_id` is the organization of the map name.",
+      "tags": [
+        "region-cluster",
+        "organization"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "step:show-an-organization-map:cluster-organization-trees-on-the-fly",
+      "type": "step",
+      "name": "Cluster organization trees on the fly",
+      "filePath": "src/models/sqls/SQLCase3.js",
+      "lineRange": [
+        51,
+        80
+      ],
+      "summary": "`SQLCase3.getFilter` keeps the trees of the growers of the organization and of its child organizations for the `ST_ClusterWithin` statement.",
+      "tags": [
+        "on-the-fly-cluster",
+        "organization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-an-organization-map:find-organization-zoom-targets",
+      "type": "step",
+      "name": "Find organization zoom targets",
+      "filePath": "src/models/sqls/SQLZoomTargetCase1V2.js",
+      "lineRange": [
+        18,
+        50
+      ],
+      "summary": "`SQLZoomTargetCase1V2.getFilter` limits both subqueries of the zoom target statement to the trees of the growers of the organization and of its child organizations.",
+      "tags": [
+        "zoom-target",
+        "organization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "flow:show-a-timeline-map",
+      "type": "flow",
+      "name": "Show a Timeline Map",
+      "summary": "The `timeline` request value, a pair of dates, picks the timeline map mode. Each timeline builder keeps the active trees created between the two dates, and the map mode adds no zoom target builder.",
+      "tags": [
+        "trees-route",
+        "timeline-map-mode",
+        "timeline"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:show-a-timeline-map:pick-the-timeline-builder",
+      "type": "step",
+      "name": "Pick the timeline builder",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        174,
+        189
+      ],
+      "summary": "Above zoom level 15, `Map.init` picks `SQLCase2Timeline`. At zoom levels 12 to 15, it picks `SQLCase3Timeline`. Below zoom level 12, it picks `SQLCase1Timeline`.",
+      "tags": [
+        "query-planner",
+        "map-mode",
+        "timeline"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-a-timeline-map:check-the-timeline",
+      "type": "step",
+      "name": "Check the timeline",
+      "filePath": "src/models/sqls/SQLCase1Timeline.js",
+      "lineRange": [
+        10,
+        19
+      ],
+      "summary": "`addTimeline` checks the timeline with `checkTimeline` and then stores it. A timeline of another form throws an error.",
+      "tags": [
+        "timeline",
+        "check"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-a-timeline-map:count-timeline-trees-per-region",
+      "type": "step",
+      "name": "Count timeline trees per region",
+      "filePath": "src/models/sqls/SQLCase1Timeline.js",
+      "lineRange": [
+        21,
+        40
+      ],
+      "summary": "`SQLCase1Timeline` joins `trees` to the `active_tree_region` rows and keeps the trees whose `time_created` lies after the first date and before the second date.",
+      "tags": [
+        "region-cluster",
+        "timeline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-timeline-map:cluster-timeline-trees-on-the-fly",
+      "type": "step",
+      "name": "Cluster timeline trees on the fly",
+      "filePath": "src/models/sqls/SQLCase3Timeline.js",
+      "lineRange": [
+        35,
+        67
+      ],
+      "summary": "`SQLCase3Timeline` groups the active trees in the map bounds whose `time_created` lies between the two dates with `ST_ClusterWithin` at the cluster radius.",
+      "tags": [
+        "on-the-fly-cluster",
+        "timeline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-timeline-map:select-timeline-tree-points",
+      "type": "step",
+      "name": "Select timeline tree points",
+      "filePath": "src/models/sqls/SQLCase2Timeline.js",
+      "lineRange": [
+        41,
+        62
+      ],
+      "summary": "`SQLCase2Timeline.getQuery` selects the tree points of the active trees in the map bounds with the timeline condition of `getFilter`.",
+      "tags": [
+        "tree-points",
+        "timeline"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:show-a-flavor-or-certificate-map",
+      "type": "flow",
+      "name": "Show a Flavor or Certificate Map",
+      "summary": "The `flavor` request value picks the flavor map mode, and the `token` request value, a certificate token, picks the certificate token map mode. Both pick tree points above zoom level 15 and on-the-fly clusters at lower zoom levels, and both add zoom targets up to zoom level 9.",
+      "tags": [
+        "trees-route",
+        "flavor-map-mode",
+        "certificate-token-map-mode"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "GET /trees",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:show-a-flavor-or-certificate-map:pick-the-flavor-or-certificate-builder",
+      "type": "step",
+      "name": "Pick the flavor or certificate builder",
+      "filePath": "src/models/Map.js",
+      "lineRange": [
+        108,
+        147
+      ],
+      "summary": "For a flavor or a certificate token, `Map.init` picks `SQLCase2` above zoom level 15 and `SQLCase3` at zoom level 15 or below. Up to zoom level 9, it adds `SQLZoomTargetCase1V2` with no flavor or certificate token filter.",
+      "tags": [
+        "query-planner",
+        "map-mode"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:show-a-flavor-or-certificate-map:join-the-flavor-and-the-certificate",
+      "type": "step",
+      "name": "Join the flavor and the certificate",
+      "filePath": "src/models/sqls/SQLCase3.js",
+      "lineRange": [
+        84,
+        105
+      ],
+      "summary": "`SQLCase3` joins `tree_attributes` and keeps the `app_flavor` attribute that matches the flavor. For a certificate token, it joins the `certificates` row with that token through `trees.certificate_id`.",
+      "tags": [
+        "flavor",
+        "certificate-token",
+        "filter"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-flavor-or-certificate-map:cluster-the-matching-trees-on-the-fly",
+      "type": "step",
+      "name": "Cluster the matching trees on the fly",
+      "filePath": "src/models/sqls/SQLCase3.js",
+      "lineRange": [
+        119,
+        140
+      ],
+      "summary": "`SQLCase3.getQuery` groups the matching active trees in the map bounds with `ST_ClusterWithin` at the cluster radius.",
+      "tags": [
+        "on-the-fly-cluster",
+        "postgis"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:show-a-flavor-or-certificate-map:select-the-matching-tree-points",
+      "type": "step",
+      "name": "Select the matching tree points",
+      "filePath": "src/models/sqls/SQLCase2.js",
+      "lineRange": [
+        104,
+        125
+      ],
+      "summary": "`SQLCase2` joins `tree_attributes` and adds the `app_flavor` condition for a flavor. For a certificate token, `getJoinCriteria` puts the `certificates` join after the `WHERE` conditions, so the database rejects the statement.",
+      "tags": [
+        "tree-points",
+        "flavor",
+        "certificate-token"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "domain:tree-and-organization-details",
+      "type": "domain",
+      "name": "Tree and Organization Details",
+      "summary": "The web map reads the details of one tree with `GET /tree`, by tree id, uuid, tree name, or token. The answer adds the species name, the grower first name, initial, and image, the token, and the wallet. `GET /entities` answers entity records, which are organizations or persons, by id or by map name and wallet.",
+      "tags": [
+        "tree-details",
+        "organization",
+        "entity-route",
+        "tree-route"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entities": [
+          "Tree",
+          "Species",
+          "Grower",
+          "Token",
+          "Wallet",
+          "Capture",
+          "Organization",
+          "Person",
+          "Map name"
+        ],
+        "businessRules": [
+          "`GET /tree` looks at `tree_id`, `uuid`, `tree_name`, and `token` in that order.",
+          "`GET /tree` uses the first of these values that the request has.",
+          "The `token` value of `GET /tree` is the id of a wallet token.",
+          "`GET /tree` finds only an active tree with a grower row.",
+          "A tree links to its token when the `capture_id` of the token matches the tree `uuid`.",
+          "The tree answer keeps only the first letter of the grower family name.",
+          "`publicFields.js` lists the answer fields of a tree and of an entity.",
+          "A new table column stays out of an answer until a developer adds it to `publicFields.js`.",
+          "`GET /tree` answers HTTP 404 when no active tree matches.",
+          "`GET /tree` answers HTTP 500 with a fixed message on a failure.",
+          "An entity answer has the id, the type, the name, the map name, the logo URL, and the website of the entity.",
+          "`GET /entities/:id` answers HTTP 422 for an id of the wrong form.",
+          "`GET /entities` keeps the entities that match each `wallet` and `map_name` value of the request."
+        ],
+        "crossDomainInteractions": [
+          "Each tree point of `GET /trees` carries the tree `id`. `GET /tree` takes this value as `tree_id`.",
+          "The token join of `GET /tree` matches the token `capture_id` with the tree `uuid`. The wallet map mode of `GET /trees` uses the same match.",
+          "`GET /entities` filters by the `map_name` and `wallet` request keys. The organization and wallet map modes of `GET /trees` take the same keys."
+        ]
+      }
+    },
+    {
+      "id": "flow:view-tree-details",
+      "type": "flow",
+      "name": "View Tree Details",
+      "summary": "The web map sends `GET /tree` with a tree id, a uuid, a tree name, or a token. The `Tree` model finds one active tree with `SQLTree`, and the route answers its fields with the species, the grower, the token, and the wallet.",
+      "tags": [
+        "tree-route",
+        "tree-details"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "GET /tree",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:view-tree-details:check-the-tree-request-values",
+      "type": "step",
+      "name": "Check the tree request values",
+      "filePath": "src/requestChecks.js",
+      "lineRange": [
+        127,
+        132
+      ],
+      "summary": "`checkTreeQuery` checks `tree_id`, `uuid`, `token`, and `tree_name` by their types. A value of the wrong type gets HTTP 422.",
+      "tags": [
+        "request-checks",
+        "http-422"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:view-tree-details:pick-the-lookup",
+      "type": "step",
+      "name": "Pick the lookup",
+      "filePath": "src/app.js",
+      "lineRange": [
+        72,
+        85
+      ],
+      "summary": "The route takes `tree_id`, `uuid`, `tree_name`, and `token` in that order and calls the matching `Tree` lookup for the first one that the request has.",
+      "tags": [
+        "tree-route",
+        "lookup"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:view-tree-details:look-up-one-tree",
+      "type": "step",
+      "name": "Look up one tree",
+      "filePath": "src/models/Tree.js",
+      "lineRange": [
+        9,
+        59
+      ],
+      "summary": "Each `Tree` lookup builds a new `SQLTree` statement, runs it, and returns the first row, or no tree when no row matches.",
+      "tags": [
+        "tree-model",
+        "postgresql"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:view-tree-details:select-the-tree-with-its-details",
+      "type": "step",
+      "name": "Select the tree with its details",
+      "filePath": "src/models/sqls/SQLTree.js",
+      "lineRange": [
+        40,
+        67
+      ],
+      "summary": "`SQLTree.getQuery` selects the tree columns of `TREE_COLUMNS`, the species name, the grower first name, the first letter of the grower last name, the grower image, the token id, and the wallet name. It keeps active trees with a grower row and filters by tree id, tree name, or token id.",
+      "tags": [
+        "tree-details",
+        "species",
+        "grower",
+        "wallet"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:view-tree-details:join-the-token-of-the-tree",
+      "type": "step",
+      "name": "Join the token of the tree",
+      "filePath": "src/models/sqls/SQLTree.js",
+      "lineRange": [
+        21,
+        24
+      ],
+      "summary": "`TOKEN_JOIN` matches the `capture_id` of a `wallet.token` row with the tree `uuid`, so that the answer gets the token and its wallet.",
+      "tags": [
+        "token",
+        "capture",
+        "wallet"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:view-tree-details:select-the-tree-by-uuid",
+      "type": "step",
+      "name": "Select the tree by uuid",
+      "filePath": "src/models/sqls/SQLTree.js",
+      "lineRange": [
+        87,
+        111
+      ],
+      "summary": "`SQLTree.getQueryUUID` has the same columns and joins as `getQuery` and keeps the active tree with that `trees.uuid`.",
+      "tags": [
+        "tree-details",
+        "uuid"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:view-tree-details:cut-the-row-to-the-tree-fields",
+      "type": "step",
+      "name": "Cut the row to the tree fields",
+      "filePath": "src/publicFields.js",
+      "lineRange": [
+        82,
+        88
+      ],
+      "summary": "`publicTree` keeps the keys of `TREE_FIELDS` and cuts the grower family name to its first letter.",
+      "tags": [
+        "answer-fields",
+        "grower"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:view-tree-details:answer-the-tree",
+      "type": "step",
+      "name": "Answer the tree",
+      "filePath": "src/app.js",
+      "lineRange": [
+        92,
+        104
+      ],
+      "summary": "The route answers HTTP 404 when no active tree matches and HTTP 200 with the tree fields when a tree matches. A failure gets HTTP 500 with a fixed message.",
+      "tags": [
+        "tree-route",
+        "answer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:get-one-entity",
+      "type": "flow",
+      "name": "Get One Entity",
+      "summary": "The web map sends `GET /entities/:id` for one entity, an organization or a person. The route reads the `entity` row with that id and answers its entity fields.",
+      "tags": [
+        "entity-route",
+        "organization"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "GET /entities/:id",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:get-one-entity:check-the-entity-id",
+      "type": "step",
+      "name": "Check the entity id",
+      "filePath": "src/api/entity.js",
+      "lineRange": [
+        20,
+        23
+      ],
+      "summary": "The route checks the id, and an id of the wrong form gets HTTP 422 through `HttpError`.",
+      "tags": [
+        "request-checks",
+        "http-422"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:get-one-entity:read-the-entity-row",
+      "type": "step",
+      "name": "Read the entity row",
+      "filePath": "src/api/entity.js",
+      "lineRange": [
+        25,
+        30
+      ],
+      "summary": "The statement selects the `ENTITY_FIELDS` columns of the `entity` row with that id.",
+      "tags": [
+        "entity",
+        "postgresql"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:get-one-entity:cut-the-row-to-the-entity-fields",
+      "type": "step",
+      "name": "Cut the row to the entity fields",
+      "filePath": "src/publicFields.js",
+      "lineRange": [
+        77,
+        79
+      ],
+      "summary": "`publicEntity` keeps the id, the type, the name, the map name, the logo URL, and the website of the entity for the answer.",
+      "tags": [
+        "answer-fields",
+        "entity"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:get-one-entity:answer-a-failure",
+      "type": "step",
+      "name": "Answer a failure",
+      "filePath": "src/routeUtils.js",
+      "lineRange": [
+        33,
+        48
+      ],
+      "summary": "`errorHandler` answers an `HttpError` with its code and its message. Any other error gets HTTP 500 with a fixed message.",
+      "tags": [
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:find-organizations-by-map-name-or-wallet",
+      "type": "flow",
+      "name": "Find Organizations by Map Name or Wallet",
+      "summary": "The web map sends `GET /entities` with a `map_name` value, a `wallet` value, or both. The route answers the entities that match, each with its entity fields.",
+      "tags": [
+        "entity-route",
+        "organization",
+        "map-name",
+        "wallet"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "GET /entities",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:find-organizations-by-map-name-or-wallet:build-the-entity-filters",
+      "type": "step",
+      "name": "Build the entity filters",
+      "filePath": "src/api/entity.js",
+      "lineRange": [
+        35,
+        45
+      ],
+      "summary": "The route adds a condition on the `wallet` column for a `wallet` value and a condition on the `map_name` column for a `map_name` value. Both conditions must match.",
+      "tags": [
+        "filter",
+        "entity"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:find-organizations-by-map-name-or-wallet:read-the-matching-entities",
+      "type": "step",
+      "name": "Read the matching entities",
+      "filePath": "src/api/entity.js",
+      "lineRange": [
+        46,
+        51
+      ],
+      "summary": "The statement selects the `ENTITY_FIELDS` columns of the matching `entity` rows, and the route answers each row through `publicEntity`.",
+      "tags": [
+        "entity",
+        "postgresql",
+        "answer-fields"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:find-organizations-by-map-name-or-wallet:pass-errors-to-the-error-handler",
+      "type": "step",
+      "name": "Pass errors to the error handler",
+      "filePath": "src/routeUtils.js",
+      "lineRange": [
+        22,
+        29
+      ],
+      "summary": "`handlerWrapper` sends a rejected promise or a thrown error of the route to `errorHandler`, which answers it as JSON.",
+      "tags": [
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "domain:refresh-map-clusters",
+      "type": "domain",
+      "name": "Refresh Map Clusters",
+      "summary": "The cluster job `src/cron/assign-new-trees-to-clusters.js` keeps the region clusters and the precomputed clusters of the web map current. It puts new active trees in regions through `tree_region`, refreshes `active_tree_region`, and rewrites the zoom level 14 rows of `clusters`. The `update-db` script of `package.json` starts it.",
+      "tags": [
+        "cron",
+        "cluster-job",
+        "region-cluster",
+        "precomputed-cluster"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entities": [
+          "Tree",
+          "Region",
+          "Region cluster",
+          "Precomputed cluster",
+          "Zoom level"
+        ],
+        "businessRules": [
+          "The `update-db` script of `package.json` starts the cluster job.",
+          "Nothing in the repo starts the two `.sh` files of `src/cron/`.",
+          "`update-clusters-for-deactivated-trees.sh` runs a script that is not in the repo.",
+          "The job reads PostgreSQL through `pg` with the database setting of `src/config/config.js`.",
+          "The repo holds only the sample `src/config/config.example.js` of that file.",
+          "A tree is new while its `cluster_regions_assigned` flag is false.",
+          "The job takes up to 1000 new active trees in each batch.",
+          "The job puts each new tree in one region per zoom level.",
+          "The job picks the region with the highest `region_zoom` priority.",
+          "The job repeats the batches until no new active tree in a region is left.",
+          "The job groups the active trees with `ST_ClusterWithin` at a distance of 0.005.",
+          "The job replaces the zoom level 14 rows of `clusters` with these clusters."
+        ],
+        "crossDomainInteractions": [
+          "The precomputed cluster statements of `GET /trees` and `GET /nearest` read the `clusters` table. The job writes the zoom level 14 rows of this table.",
+          "The region cluster and zoom target statements read the `active_tree_region` view. The job refreshes this view.",
+          "No workflow and no Kubernetes manifest of the repo schedules the cluster job. The API image holds the job script."
+        ]
+      }
+    },
+    {
+      "id": "flow:assign-new-trees-to-clusters",
+      "type": "flow",
+      "name": "Assign New Trees to Clusters",
+      "summary": "The `update-db` script runs the cluster job. The job puts each new active tree in its regions in batches, refreshes `active_tree_region`, and rewrites the zoom level 14 rows of `clusters` with on-the-fly clusters of the active trees.",
+      "tags": [
+        "cron",
+        "cluster-job"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entryPoint": "npm run update-db",
+        "entryType": "cli"
+      }
+    },
+    {
+      "id": "step:assign-new-trees-to-clusters:start-the-cluster-job",
+      "type": "step",
+      "name": "Start the cluster job",
+      "filePath": "package.json",
+      "lineRange": [
+        24,
+        24
+      ],
+      "summary": "The `update-db` script of `package.json` runs `src/cron/assign-new-trees-to-clusters.js` with Node.js.",
+      "tags": [
+        "npm-script",
+        "cron"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:assign-new-trees-to-clusters:count-the-new-trees",
+      "type": "step",
+      "name": "Count the new trees",
+      "filePath": "src/cron/assign-new-trees-to-clusters.js",
+      "lineRange": [
+        16,
+        26
+      ],
+      "summary": "The job counts the active trees whose `cluster_regions_assigned` flag is false and that lie in a region of `region_zoom`.",
+      "tags": [
+        "tree-count",
+        "postgis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:assign-new-trees-to-clusters:assign-a-batch-of-trees-to-regions",
+      "type": "step",
+      "name": "Assign a batch of trees to regions",
+      "filePath": "src/cron/assign-new-trees-to-clusters.js",
+      "lineRange": [
+        41,
+        61
+      ],
+      "summary": "In a transaction, the job adds `tree_region` rows for up to 1000 new active trees. Each tree gets one region per zoom level, the region with the highest `region_zoom` priority.",
+      "tags": [
+        "region",
+        "tree-region",
+        "batch"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "step:assign-new-trees-to-clusters:mark-the-assigned-trees-and-repeat",
+      "type": "step",
+      "name": "Mark the assigned trees and repeat",
+      "filePath": "src/cron/assign-new-trees-to-clusters.js",
+      "lineRange": [
+        63,
+        90
+      ],
+      "summary": "The job sets the `cluster_regions_assigned` flag of the assigned trees and commits. It repeats the batches until no new active tree in a region is left.",
+      "tags": [
+        "batch",
+        "loop"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:assign-new-trees-to-clusters:refresh-the-active-tree-regions",
+      "type": "step",
+      "name": "Refresh the active tree regions",
+      "filePath": "src/cron/assign-new-trees-to-clusters.js",
+      "lineRange": [
+        95,
+        101
+      ],
+      "summary": "The job refreshes the `active_tree_region` materialized view, which the region cluster and zoom target statements read.",
+      "tags": [
+        "materialized-view",
+        "region-cluster"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:assign-new-trees-to-clusters:rebuild-the-precomputed-clusters",
+      "type": "step",
+      "name": "Rebuild the precomputed clusters",
+      "filePath": "src/cron/assign-new-trees-to-clusters.js",
+      "lineRange": [
+        104,
+        130
+      ],
+      "summary": "The job groups the active trees with `ST_ClusterWithin` at a distance of 0.005 and deletes the zoom level 14 rows of `clusters`. It then adds one row per cluster with its tree count and its centroid.",
+      "tags": [
+        "precomputed-cluster",
+        "postgis"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "domain:deliver-the-map-api",
+      "type": "domain",
+      "name": "Deliver the Map API",
+      "summary": "GitHub Actions workflows check each pull request in the image of the `Dockerfile`, release a semantic-release version on each push to `master`, push the image to Docker Hub, and apply a Kustomize overlay with kubectl. In the Kubernetes cluster, the Ambassador `Mapping` sends the requests under `/webmap/` to the API `Service` and its `Deployment`.",
+      "tags": [
+        "ci-cd",
+        "release",
+        "deployment",
+        "kubernetes",
+        "docker"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entities": [
+          "Docker image",
+          "Semantic-release version",
+          "Git tag",
+          "Kustomize overlay",
+          "Ambassador Mapping",
+          "Sealed secret"
+        ],
+        "businessRules": [
+          "The `CI checks` workflow runs ESLint, the Jest unit tests, and `e2e/run.sh` in the image of the `Dockerfile`.",
+          "The unit tests run in a container with no network.",
+          "The `ci-passed` job fails unless the `image-checks` job succeeds.",
+          "On each push to `master`, the `API CI/CD Pipeline` workflow releases a version with semantic-release.",
+          "The image tag is the `package.json` version.",
+          "A push to `master` applies only the `development` overlay.",
+          "The `Deploy to Test Env` workflow applies the `test` overlay for a chosen `git-tag`.",
+          "The `Deploy to Prod Env` workflow applies the `production` overlay for a chosen `git-tag`.",
+          "The `Deploy to Dev Env` workflow copies `deployment/kustomize/kustomization.yaml`.",
+          "The repo has no such file.",
+          "Each overlay sets the CORS rules of its own deploy target.",
+          "Only the `development` overlay adds a sealed `DATABASE_URL`.",
+          "The base `Deployment` runs 2 replicas.",
+          "The base `Deployment` reads `DATABASE_URL` from a Kubernetes secret.",
+          "The `Service` sends its port 80 to port 3000.",
+          "Port 3000 is the default port of `src/server.js`."
+        ],
+        "crossDomainInteractions": [
+          "The `Deployment` runs the API image. The Ambassador `Mapping` sends the requests under `/webmap/` to the routes `GET /trees`, `GET /tree`, `GET /entities`, and `GET /nearest`.",
+          "No workflow and no Kubernetes manifest of the repo schedules the cluster job. The API image holds the job script."
+        ]
+      }
+    },
+    {
+      "id": "flow:check-a-pull-request",
+      "type": "flow",
+      "name": "Check a Pull Request",
+      "summary": "The `CI checks` workflow runs on each pull request to `master`, on each push to `master`, and by hand. It builds the image, runs ESLint and the Jest unit tests in it, and runs the end-to-end tests of the routes against PostGIS.",
+      "tags": [
+        "ci",
+        "github-actions",
+        "docker"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "pull_request to master",
+        "entryType": "event"
+      }
+    },
+    {
+      "id": "step:check-a-pull-request:build-the-check-image",
+      "type": "step",
+      "name": "Build the check image",
+      "filePath": ".github/workflows/pull-request-ci.yml",
+      "lineRange": [
+        46,
+        47
+      ],
+      "summary": "The `image-checks` job builds the image from the `Dockerfile`.",
+      "tags": [
+        "docker",
+        "image"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:check-a-pull-request:run-eslint-and-the-unit-tests",
+      "type": "step",
+      "name": "Run ESLint and the unit tests",
+      "filePath": ".github/workflows/pull-request-ci.yml",
+      "lineRange": [
+        49,
+        54
+      ],
+      "summary": "The job runs `npm run lint` and `npm run test:ci` in the image with no network.",
+      "tags": [
+        "eslint",
+        "jest"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:check-a-pull-request:run-the-end-to-end-tests",
+      "type": "step",
+      "name": "Run the end-to-end tests",
+      "filePath": ".github/workflows/pull-request-ci.yml",
+      "lineRange": [
+        58,
+        59
+      ],
+      "summary": "The job runs `e2e/run.sh` with the image, which tests each route against a seeded PostGIS database.",
+      "tags": [
+        "e2e",
+        "postgis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:check-a-pull-request:gate-on-the-job-results",
+      "type": "step",
+      "name": "Gate on the job results",
+      "filePath": ".github/workflows/pull-request-ci.yml",
+      "lineRange": [
+        63,
+        82
+      ],
+      "summary": "The `ci-passed` job fails unless the `image-checks` job succeeds.",
+      "tags": [
+        "ci",
+        "gate"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:release-and-deploy-to-development",
+      "type": "flow",
+      "name": "Release and Deploy to Development",
+      "summary": "On each push to `master`, the `API CI/CD Pipeline` workflow runs ESLint, releases a version with semantic-release, pushes the image with that version tag to Docker Hub, and applies the `development` overlay.",
+      "tags": [
+        "release",
+        "deployment",
+        "github-actions"
+      ],
+      "complexity": "complex",
+      "domainMeta": {
+        "entryPoint": "push to master",
+        "entryType": "event"
+      }
+    },
+    {
+      "id": "step:release-and-deploy-to-development:run-eslint",
+      "type": "step",
+      "name": "Run ESLint",
+      "filePath": ".github/workflows/treetracker-api-build-deploy-dev.yml",
+      "lineRange": [
+        11,
+        27
+      ],
+      "summary": "The `test` job runs `npm ci` and `npm run lint`.",
+      "tags": [
+        "eslint"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:release-and-deploy-to-development:release-a-version",
+      "type": "step",
+      "name": "Release a version",
+      "filePath": ".github/workflows/treetracker-api-build-deploy-dev.yml",
+      "lineRange": [
+        53,
+        57
+      ],
+      "summary": "The `release` job runs semantic-release, which `.releaserc` sets up on the `master` branch.",
+      "tags": [
+        "semantic-release"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:release-and-deploy-to-development:build-the-api-image",
+      "type": "step",
+      "name": "Build the API image",
+      "filePath": "Dockerfile",
+      "lineRange": [
+        3,
+        8
+      ],
+      "summary": "The `Dockerfile` builds the image. It installs the dependencies with `npm ci`, copies the repository, and starts `node src/server.js`.",
+      "tags": [
+        "docker",
+        "image"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:release-and-deploy-to-development:push-the-version-image",
+      "type": "step",
+      "name": "Push the version image",
+      "filePath": ".github/workflows/treetracker-api-build-deploy-dev.yml",
+      "lineRange": [
+        59,
+        82
+      ],
+      "summary": "The `release` job reads the `package.json` version and pushes the image with that version tag to Docker Hub.",
+      "tags": [
+        "docker-hub",
+        "image"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "step:release-and-deploy-to-development:set-the-image-tag-in-the-base",
+      "type": "step",
+      "name": "Set the image tag in the base",
+      "filePath": ".github/workflows/treetracker-api-build-deploy-dev.yml",
+      "lineRange": [
+        104,
+        105
+      ],
+      "summary": "The `deploy` job sets the version tag on the image in `deployment/base` with `kustomize edit set image`.",
+      "tags": [
+        "kustomize"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:release-and-deploy-to-development:apply-the-development-overlay",
+      "type": "step",
+      "name": "Apply the development overlay",
+      "filePath": ".github/workflows/treetracker-api-build-deploy-dev.yml",
+      "lineRange": [
+        106,
+        113
+      ],
+      "summary": "The job saves the kubeconfig of the development cluster with `doctl` and applies `deployment/overlays/development` with kubectl.",
+      "tags": [
+        "kubernetes",
+        "kubectl"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:release-and-deploy-to-development:add-the-development-settings",
+      "type": "step",
+      "name": "Add the development settings",
+      "filePath": "deployment/overlays/development/kustomization.yaml",
+      "lineRange": [
+        1,
+        6
+      ],
+      "summary": "The `development` overlay builds on `deployment/base`, adds the sealed `DATABASE_URL`, and patches the `Mapping` with the CORS rules of `development`.",
+      "tags": [
+        "kustomize",
+        "sealed-secret"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:deploy-a-chosen-tag",
+      "type": "flow",
+      "name": "Deploy a Chosen Tag",
+      "summary": "Three workflows start by hand with a `git-tag` input. Each one checks out that tag, sets the `package.json` version as the image tag in `deployment/base`, and applies the `production`, `test`, or `development` overlay with kubectl.",
+      "tags": [
+        "deployment",
+        "github-actions",
+        "manual"
+      ],
+      "complexity": "moderate",
+      "domainMeta": {
+        "entryPoint": "workflow_dispatch",
+        "entryType": "manual"
+      }
+    },
+    {
+      "id": "step:deploy-a-chosen-tag:check-out-the-chosen-tag",
+      "type": "step",
+      "name": "Check out the chosen tag",
+      "filePath": ".github/workflows/treetracker-webmap-server-deploy-prod.yml",
+      "lineRange": [
+        22,
+        27
+      ],
+      "summary": "The deploy job of `Deploy to Prod Env` checks out the `git-tag` input and reads its `package.json` version.",
+      "tags": [
+        "git-tag"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:deploy-a-chosen-tag:set-the-image-tag",
+      "type": "step",
+      "name": "Set the image tag",
+      "filePath": ".github/workflows/treetracker-webmap-server-deploy-prod.yml",
+      "lineRange": [
+        31,
+        33
+      ],
+      "summary": "The job sets that version as the tag of the image `greenstand/treetracker-web-map-api` in `deployment/base`.",
+      "tags": [
+        "kustomize",
+        "image"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:deploy-a-chosen-tag:apply-the-production-overlay",
+      "type": "step",
+      "name": "Apply the production overlay",
+      "filePath": ".github/workflows/treetracker-webmap-server-deploy-prod.yml",
+      "lineRange": [
+        34,
+        42
+      ],
+      "summary": "The job saves the kubeconfig of the production cluster with `doctl` and applies `deployment/overlays/production` to the `webmap` namespace.",
+      "tags": [
+        "kubernetes",
+        "kubectl"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:deploy-a-chosen-tag:patch-the-production-overlay",
+      "type": "step",
+      "name": "Patch the production overlay",
+      "filePath": "deployment/overlays/production/kustomization.yaml",
+      "lineRange": [
+        1,
+        4
+      ],
+      "summary": "The `production` overlay builds on `deployment/base` and patches the `Mapping` with the CORS rules of `production`.",
+      "tags": [
+        "kustomize"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:deploy-a-chosen-tag:apply-the-test-overlay",
+      "type": "step",
+      "name": "Apply the test overlay",
+      "filePath": ".github/workflows/treetracker-webmap-server-deploy-test.yml",
+      "lineRange": [
+        34,
+        42
+      ],
+      "summary": "The `Deploy to Test Env` workflow applies `deployment/overlays/test` in the same way, with the kubeconfig of the test cluster.",
+      "tags": [
+        "kubernetes",
+        "kubectl"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:deploy-a-chosen-tag:redeploy-to-development",
+      "type": "step",
+      "name": "Redeploy to development",
+      "filePath": ".github/workflows/treetracker-webmap-server-deploy-dev.yml",
+      "lineRange": [
+        31,
+        44
+      ],
+      "summary": "The `Deploy to Dev Env` workflow copies `deployment/kustomize/kustomization.yaml`, a file that the repo does not hold, and then applies `deployment/overlays/development`.",
+      "tags": [
+        "kubernetes",
+        "kustomize"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "flow:serve-web-map-requests",
+      "type": "flow",
+      "name": "Serve Web Map Requests",
+      "summary": "In the Kubernetes cluster, the Ambassador `Mapping` sends each request under `/webmap/` to the API `Service` with the prefix rewritten to `/`. The `Service` forwards it to the pods of the `Deployment`, where `src/server.js` runs the Express app.",
+      "tags": [
+        "kubernetes",
+        "ambassador",
+        "express"
+      ],
+      "complexity": "simple",
+      "domainMeta": {
+        "entryPoint": "GET /webmap/",
+        "entryType": "http"
+      }
+    },
+    {
+      "id": "step:serve-web-map-requests:route-the-gateway-prefix",
+      "type": "step",
+      "name": "Route the gateway prefix",
+      "filePath": "deployment/base/treetracker-webmap-api-mapping.yml",
+      "lineRange": [
+        7,
+        10
+      ],
+      "summary": "The `webmap-be-api` `Mapping` sends the requests under `/webmap/` to `treetracker-webmap-api-ambassador-svc` and rewrites the prefix to `/`.",
+      "tags": [
+        "ambassador",
+        "routing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:serve-web-map-requests:forward-to-the-api-pods",
+      "type": "step",
+      "name": "Forward to the API pods",
+      "filePath": "deployment/base/treetracker-webmap-api-service.yml",
+      "lineRange": [
+        10,
+        17
+      ],
+      "summary": "The `Service` sends its port 80 to port 3000 of the pods with the `app: treetracker-webmap-api` label.",
+      "tags": [
+        "kubernetes",
+        "service"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:serve-web-map-requests:run-the-api-pods",
+      "type": "step",
+      "name": "Run the API pods",
+      "filePath": "deployment/base/treetracker-webmap-api-deployment.yml",
+      "lineRange": [
+        8,
+        35
+      ],
+      "summary": "The `Deployment` runs 2 replicas of the API image on DigitalOcean worker nodes and reads `DATABASE_URL` from a Kubernetes secret.",
+      "tags": [
+        "kubernetes",
+        "deployment"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:serve-web-map-requests:start-the-express-server",
+      "type": "step",
+      "name": "Start the Express server",
+      "filePath": "src/server.js",
+      "lineRange": [
+        1,
+        7
+      ],
+      "summary": "`src/server.js` loads the `.env` values with dotenv and starts the Express app of `app.js` on `NODE_PORT`, with port 3000 as the default.",
+      "tags": [
+        "express",
+        "server"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "domain:browse-the-tree-map",
+      "target": "flow:load-the-default-map-view",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:use-the-answer-cache",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:check-the-request-values",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:pick-the-builder-by-zoom-level",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:count-trees-per-region",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:read-precomputed-clusters",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:select-tree-points",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:find-zoom-targets",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:load-the-default-map-view",
+      "target": "step:load-the-default-map-view:answer-the-map-view",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "domain:browse-the-tree-map",
+      "target": "flow:show-one-tree-on-the-map",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:show-one-tree-on-the-map",
+      "target": "step:show-one-tree-on-the-map:pick-the-single-tree-builder",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:show-one-tree-on-the-map",
+      "target": "step:show-one-tree-on-the-map:filter-by-tree-id-or-name",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:show-one-tree-on-the-map",
+      "target": "step:show-one-tree-on-the-map:select-the-active-tree-point",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:show-one-tree-on-the-map",
+      "target": "step:show-one-tree-on-the-map:answer-the-tree-point",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "domain:browse-the-tree-map",
+      "target": "flow:find-the-nearest-trees",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:find-the-nearest-trees",
+      "target": "step:find-the-nearest-trees:read-the-point-and-zoom-level",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:find-the-nearest-trees",
+      "target": "step:find-the-nearest-trees:find-the-nearest-region-centroid",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:find-the-nearest-trees",
+      "target": "step:find-the-nearest-trees:find-the-nearest-precomputed-cluster",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:find-the-nearest-trees",
+      "target": "step:find-the-nearest-trees:find-the-nearest-active-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:find-the-nearest-trees",
+      "target": "step:find-the-nearest-trees:answer-the-nearest-point",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "domain:filter-the-tree-map",
+      "target": "flow:show-a-grower-map",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:show-a-grower-map",
+      "target": "step:show-a-grower-map:count-the-trees-of-the-grower",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:show-a-grower-map",
+      "target": "step:show-a-grower-map:pick-the-grower-builder",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:show-a-grower-map",
+      "target": "step:show-a-grower-map:select-the-grower-tree-points",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:show-a-grower-map",
+      "target": "step:show-a-grower-map:count-grower-trees-per-region",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:show-a-grower-map",
+      "target": "step:show-a-grower-map:cluster-grower-trees-on-the-fly",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:show-a-grower-map",
+      "target": "step:show-a-grower-map:add-zoom-targets",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:filter-the-tree-map",
+      "target": "flow:show-a-wallet-map",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:show-a-wallet-map",
+      "target": "step:show-a-wallet-map:count-the-tokens-of-the-wallet",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:show-a-wallet-map",
+      "target": "step:show-a-wallet-map:pick-the-wallet-builder",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:show-a-wallet-map",
+      "target": "step:show-a-wallet-map:join-the-tokens-of-the-wallet",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:show-a-wallet-map",
+      "target": "step:show-a-wallet-map:count-wallet-trees-per-region",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:show-a-wallet-map",
+      "target": "step:show-a-wallet-map:cluster-wallet-trees-on-the-fly",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:show-a-wallet-map",
+      "target": "step:show-a-wallet-map:answer-the-wallet-map",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:filter-the-tree-map",
+      "target": "flow:show-an-organization-map",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:show-an-organization-map",
+      "target": "step:show-an-organization-map:pick-the-organization-builder",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:show-an-organization-map",
+      "target": "step:show-an-organization-map:find-the-trees-of-the-organization",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:show-an-organization-map",
+      "target": "step:show-an-organization-map:count-organization-trees-per-region",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:show-an-organization-map",
+      "target": "step:show-an-organization-map:cluster-organization-trees-on-the-fly",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:show-an-organization-map",
+      "target": "step:show-an-organization-map:find-organization-zoom-targets",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "domain:filter-the-tree-map",
+      "target": "flow:show-a-timeline-map",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:show-a-timeline-map",
+      "target": "step:show-a-timeline-map:pick-the-timeline-builder",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:show-a-timeline-map",
+      "target": "step:show-a-timeline-map:check-the-timeline",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:show-a-timeline-map",
+      "target": "step:show-a-timeline-map:count-timeline-trees-per-region",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:show-a-timeline-map",
+      "target": "step:show-a-timeline-map:cluster-timeline-trees-on-the-fly",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:show-a-timeline-map",
+      "target": "step:show-a-timeline-map:select-timeline-tree-points",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "domain:filter-the-tree-map",
+      "target": "flow:show-a-flavor-or-certificate-map",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:show-a-flavor-or-certificate-map",
+      "target": "step:show-a-flavor-or-certificate-map:pick-the-flavor-or-certificate-builder",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:show-a-flavor-or-certificate-map",
+      "target": "step:show-a-flavor-or-certificate-map:join-the-flavor-and-the-certificate",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:show-a-flavor-or-certificate-map",
+      "target": "step:show-a-flavor-or-certificate-map:cluster-the-matching-trees-on-the-fly",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:show-a-flavor-or-certificate-map",
+      "target": "step:show-a-flavor-or-certificate-map:select-the-matching-tree-points",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "domain:tree-and-organization-details",
+      "target": "flow:view-tree-details",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:check-the-tree-request-values",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:pick-the-lookup",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:look-up-one-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:select-the-tree-with-its-details",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:join-the-token-of-the-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:select-the-tree-by-uuid",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:cut-the-row-to-the-tree-fields",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "flow:view-tree-details",
+      "target": "step:view-tree-details:answer-the-tree",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "domain:tree-and-organization-details",
+      "target": "flow:get-one-entity",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:get-one-entity",
+      "target": "step:get-one-entity:check-the-entity-id",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:get-one-entity",
+      "target": "step:get-one-entity:read-the-entity-row",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:get-one-entity",
+      "target": "step:get-one-entity:cut-the-row-to-the-entity-fields",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:get-one-entity",
+      "target": "step:get-one-entity:answer-a-failure",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "domain:tree-and-organization-details",
+      "target": "flow:find-organizations-by-map-name-or-wallet",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:find-organizations-by-map-name-or-wallet",
+      "target": "step:find-organizations-by-map-name-or-wallet:build-the-entity-filters",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:find-organizations-by-map-name-or-wallet",
+      "target": "step:find-organizations-by-map-name-or-wallet:read-the-matching-entities",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:find-organizations-by-map-name-or-wallet",
+      "target": "step:find-organizations-by-map-name-or-wallet:pass-errors-to-the-error-handler",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "domain:refresh-map-clusters",
+      "target": "flow:assign-new-trees-to-clusters",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:assign-new-trees-to-clusters",
+      "target": "step:assign-new-trees-to-clusters:start-the-cluster-job",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:assign-new-trees-to-clusters",
+      "target": "step:assign-new-trees-to-clusters:count-the-new-trees",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:assign-new-trees-to-clusters",
+      "target": "step:assign-new-trees-to-clusters:assign-a-batch-of-trees-to-regions",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:assign-new-trees-to-clusters",
+      "target": "step:assign-new-trees-to-clusters:mark-the-assigned-trees-and-repeat",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:assign-new-trees-to-clusters",
+      "target": "step:assign-new-trees-to-clusters:refresh-the-active-tree-regions",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:assign-new-trees-to-clusters",
+      "target": "step:assign-new-trees-to-clusters:rebuild-the-precomputed-clusters",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:deliver-the-map-api",
+      "target": "flow:check-a-pull-request",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:check-a-pull-request",
+      "target": "step:check-a-pull-request:build-the-check-image",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:check-a-pull-request",
+      "target": "step:check-a-pull-request:run-eslint-and-the-unit-tests",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:check-a-pull-request",
+      "target": "step:check-a-pull-request:run-the-end-to-end-tests",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:check-a-pull-request",
+      "target": "step:check-a-pull-request:gate-on-the-job-results",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "domain:deliver-the-map-api",
+      "target": "flow:release-and-deploy-to-development",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:release-and-deploy-to-development",
+      "target": "step:release-and-deploy-to-development:run-eslint",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:release-and-deploy-to-development",
+      "target": "step:release-and-deploy-to-development:release-a-version",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:release-and-deploy-to-development",
+      "target": "step:release-and-deploy-to-development:build-the-api-image",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:release-and-deploy-to-development",
+      "target": "step:release-and-deploy-to-development:push-the-version-image",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:release-and-deploy-to-development",
+      "target": "step:release-and-deploy-to-development:set-the-image-tag-in-the-base",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:release-and-deploy-to-development",
+      "target": "step:release-and-deploy-to-development:apply-the-development-overlay",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "flow:release-and-deploy-to-development",
+      "target": "step:release-and-deploy-to-development:add-the-development-settings",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "domain:deliver-the-map-api",
+      "target": "flow:deploy-a-chosen-tag",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:deploy-a-chosen-tag",
+      "target": "step:deploy-a-chosen-tag:check-out-the-chosen-tag",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:deploy-a-chosen-tag",
+      "target": "step:deploy-a-chosen-tag:set-the-image-tag",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:deploy-a-chosen-tag",
+      "target": "step:deploy-a-chosen-tag:apply-the-production-overlay",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:deploy-a-chosen-tag",
+      "target": "step:deploy-a-chosen-tag:patch-the-production-overlay",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "flow:deploy-a-chosen-tag",
+      "target": "step:deploy-a-chosen-tag:apply-the-test-overlay",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "flow:deploy-a-chosen-tag",
+      "target": "step:deploy-a-chosen-tag:redeploy-to-development",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "domain:deliver-the-map-api",
+      "target": "flow:serve-web-map-requests",
+      "type": "contains_flow",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "flow:serve-web-map-requests",
+      "target": "step:serve-web-map-requests:route-the-gateway-prefix",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.1
+    },
+    {
+      "source": "flow:serve-web-map-requests",
+      "target": "step:serve-web-map-requests:forward-to-the-api-pods",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.2
+    },
+    {
+      "source": "flow:serve-web-map-requests",
+      "target": "step:serve-web-map-requests:run-the-api-pods",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.3
+    },
+    {
+      "source": "flow:serve-web-map-requests",
+      "target": "step:serve-web-map-requests:start-the-express-server",
+      "type": "flow_step",
+      "direction": "forward",
+      "weight": 0.4
+    },
+    {
+      "source": "domain:filter-the-tree-map",
+      "target": "domain:browse-the-tree-map",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "The filtered map modes run on the `GET /trees` route of the default map view, with its request checks, its cache, and its `data` and `zoomTargets` answer.",
+      "weight": 0.8
+    },
+    {
+      "source": "domain:refresh-map-clusters",
+      "target": "domain:browse-the-tree-map",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "The cluster job refreshes `active_tree_region`. It also rewrites the zoom level 14 rows of `clusters`. The region cluster, precomputed cluster, zoom target, and nearest statements read these two tables.",
+      "weight": 0.7
+    },
+    {
+      "source": "domain:refresh-map-clusters",
+      "target": "domain:filter-the-tree-map",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "The region clusters of the grower, wallet, organization, and timeline map modes read the `active_tree_region` view. The cluster job refreshes this view.",
+      "weight": 0.5
+    },
+    {
+      "source": "domain:browse-the-tree-map",
+      "target": "domain:tree-and-organization-details",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "Each tree point carries the tree `id`. `GET /tree` takes this value as `tree_id`.",
+      "weight": 0.4
+    },
+    {
+      "source": "domain:filter-the-tree-map",
+      "target": "domain:tree-and-organization-details",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "The organization and wallet map modes take the `map_name` and `wallet` request keys. `GET /entities` filters by the same keys.",
+      "weight": 0.4
+    },
+    {
+      "source": "domain:deliver-the-map-api",
+      "target": "domain:browse-the-tree-map",
+      "type": "cross_domain",
+      "direction": "forward",
+      "description": "The `Deployment` runs the API image. The Ambassador `Mapping` sends the requests under `/webmap/` to its routes.",
+      "weight": 0.5
+    }
+  ],
+  "layers": [],
+  "tour": []
+}

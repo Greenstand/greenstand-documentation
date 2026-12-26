@@ -10,13 +10,13 @@ see the [ecosystem maps](../ARCHITECTURE.md).
 
 | Resource | Code repos that use it |
 |---|---|
-| [Container registry](#container-registry) | 9 (8 push, 9 pull) |
-| [Clusters and deploys](#clusters-and-deploys) | 8 (8 deploy) |
-| [Secrets in the cluster](#secrets-in-the-cluster) | 6 (6 read) |
-| [API gateway and domains](#api-gateway-and-domains) | 7 (7 route) |
+| [Container registry](#container-registry) | 10 (9 push, 10 pull) |
+| [Clusters and deploys](#clusters-and-deploys) | 9 (9 deploy) |
+| [Secrets in the cluster](#secrets-in-the-cluster) | 7 (7 read) |
+| [API gateway and domains](#api-gateway-and-domains) | 8 (8 route) |
 | [Web hosting and CDN](#web-hosting-and-cdn) | 3 (3 deploy) |
 | [Photo and upload storage](#photo-and-upload-storage) | 2 (2 write) |
-| [Shared database](#shared-database) | 6 (2 read, 4 write) |
+| [Shared database](#shared-database) | 7 (3 read, 4 write) |
 | [Message broker](#message-broker) | 1 (1 publish) |
 | [Sign-in](#sign-in) | 1 (1 sign&nbsp;in) |
 | [Monitoring and logs](#monitoring-and-logs) | 0 |
@@ -47,6 +47,7 @@ need a Docker Hub login to work on a code repo.
 | treetracker-query-api | push, pull | [build workflow](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/treetracker-query-api-build-deploy-dev.yml#L57-L67), [manifest](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/deployment/base/deployment.yaml#L29) |
 | treetracker-tile-server | push, pull | [build workflow](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/.github/workflows/build-deploy.yml#L50-L59), [manifest](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/deployment/base/deployment.yaml#L39), [Dockerfile](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/Dockerfile#L1) |
 | treetracker-wallet-api | push, pull | [build workflow](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/.github/workflows/treetracker-wallet-api-build-deploy-dev.yml#L53-L63), [manifest](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/deployment/base/treetracker-wallet-api-deployment.yaml#L28) |
+| treetracker-web-map-api | push, pull | [build workflow](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/.github/workflows/treetracker-api-build-deploy-dev.yml#L70-L82), [manifest](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/deployment/base/treetracker-webmap-api-deployment.yml#L29) |
 | treetracker-web-map-client | push, pull | [build workflow](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/dev-build-release.yaml#L92-L129), [manifest](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/deployment/base/deployment.yaml#L29) |
 
 <!-- END shared resource container-registry uses -->
@@ -68,10 +69,11 @@ The names that you see in the workflows and the manifests:
 | Image | `greenstand/treetracker-map-tile-server` |
 | Image | `greenstand/treetracker-query-api` |
 | Image | `greenstand/treetracker-wallet-api` |
+| Image | `greenstand/treetracker-web-map-api` |
 | Image | `greenstand/treetracker-web-map-client` |
 | Image | `greenstand/treetracker-web-map-client-dev` |
 
-Each fact was checked at the snapshot of its code repo (generated 2026-09-02 to 2026-12-11).
+Each fact was checked at the snapshot of its code repo (generated 2026-09-02 to 2026-12-13).
 
 <!-- END shared resource container-registry names -->
 
@@ -104,7 +106,8 @@ environment in `deployment/overlays`. A deploy uses the overlay of its environme
 repos use 2 of the 4 ways:
 
 - A workflow applies the manifests to the cluster. treetracker-query-api,
-  treetracker-tile-server, treetracker-wallet-api, and treetracker-web-map-client use this way.
+  treetracker-tile-server, treetracker-wallet-api, treetracker-web-map-api, and
+  treetracker-web-map-client use this way.
   The workflow reads the cluster name and an access token from GitHub secrets.
 - A workflow commits the new image tag to the overlay. Then a GitOps controller outside the
   estate applies the change. images-api, treetracker-admin-api, treetracker-api, and
@@ -121,6 +124,7 @@ repos use 2 of the 4 ways:
 | treetracker-query-api | deploy | [build workflow](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/treetracker-query-api-build-deploy-dev.yml#L100-L106), [deploy workflow&nbsp;1](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/deploy-test-env.yml#L35-L39), [deploy workflow&nbsp;2](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/.github/workflows/deploy-prod-env.yml#L35-L39) |
 | treetracker-tile-server | deploy | [build workflow](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/.github/workflows/build-deploy.yml#L102-L106), [deploy workflow](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/.github/workflows/deploy-prod.yml#L36-L40) |
 | treetracker-wallet-api | deploy | [deploy workflow](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/.github/workflows/treetracker-wallet-api-deploy-prod.yml#L36-L42) |
+| treetracker-web-map-api | deploy | [build workflow](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/.github/workflows/treetracker-api-build-deploy-dev.yml#L106-L113), [deploy workflow&nbsp;1](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/.github/workflows/treetracker-webmap-server-deploy-dev.yml#L37-L44), [deploy workflow&nbsp;2](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/.github/workflows/treetracker-webmap-server-deploy-test.yml#L34-L41), [deploy workflow&nbsp;3](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/.github/workflows/treetracker-webmap-server-deploy-prod.yml#L34-L41) |
 | treetracker-web-map-client | deploy | [build workflow](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/dev-build-release.yaml#L153-L161), [deploy workflow&nbsp;1](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/deploy.yaml#L112-L131), [deploy workflow&nbsp;2](https://github.com/Greenstand/treetracker-web-map-client/blob/755d690/.github/workflows/deploy-main-channel-to-prod.yaml#L56-L66) |
 
 <!-- END shared resource clusters-and-deploys uses -->
@@ -144,7 +148,7 @@ The names that you see in the workflows (each secret is a GitHub secret):
 | Overlay | `deployment/overlays/production` |
 | Overlay | `deployment/overlays/test` |
 
-Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-11).
+Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-13).
 
 <!-- END shared resource clusters-and-deploys names -->
 
@@ -194,6 +198,7 @@ Secret. An overlay can replace the `SealedSecret` of the base with its own.
 | treetracker-query-api | read | [manifest](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/deployment/base/database-connection-sealed-secret.yaml#L5) |
 | treetracker-tile-server | read | [manifest](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/deployment/base/database-connection-sealed-secret.yaml#L5) |
 | treetracker-wallet-api | read | [manifest](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/deployment/base/treetracker-wallet-api-deployment.yaml#L35-L55) |
+| treetracker-web-map-api | read | [manifest](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/deployment/overlays/development/dbconnection-sealed-secret.yaml#L4) |
 
 <!-- END shared resource secrets-in-the-cluster uses -->
 
@@ -206,13 +211,14 @@ The names that you see in the manifests (each secret is a Kubernetes Secret):
 | Secret | `aws-s3` |
 | Secret | `database-connection` |
 | Secret | `database-migration-connection` |
+| Secret | `dbconnection` |
 | Secret | `query-api-database-connection` |
 | Secret | `treetracker-api-database-connection` |
 | Secret | `treetracker-api-jwt` |
 | Secret | `treetracker-rabbitmq-connection` |
 | Secret | `treetracker-wallet-jwt-keys` |
 
-Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-11).
+Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-13).
 
 <!-- END shared resource secrets-in-the-cluster names -->
 
@@ -259,6 +265,7 @@ the APIs through the gateway.
 | treetracker-query-api | route | [manifest](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/deployment/base/mapping.yaml#L7) |
 | treetracker-tile-server | route | [manifest](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/deployment/base/mapping.yaml#L6) |
 | treetracker-wallet-api | route | [manifest](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/deployment/base/treetracker-wallet-api-mapping.yaml#L6) |
+| treetracker-web-map-api | route | [manifest](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/deployment/base/treetracker-webmap-api-mapping.yml#L8) |
 
 <!-- END shared resource api-gateway-and-domains uses -->
 
@@ -275,8 +282,9 @@ The names that you see in the manifests:
 | Route | `/tiles/` |
 | Route | `/treetracker/` |
 | Route | `/wallet/v2/` |
+| Route | `/webmap/` |
 
-Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-11).
+Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-13).
 
 <!-- END shared resource api-gateway-and-domains names -->
 
@@ -454,6 +462,7 @@ runs the migration tool db-migrate (see [Clusters and deploys](#clusters-and-dep
 | treetracker-query-api | read | [manifest](https://github.com/Greenstand/treetracker-query-api/blob/42897d6/deployment/base/deployment.yaml#L33-L37) |
 | treetracker-tile-server | read | [manifest](https://github.com/Greenstand/treetracker-tile-server/blob/b619c05/deployment/base/deployment.yaml#L57-L61) |
 | treetracker-wallet-api | write | [manifest&nbsp;1](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/deployment/base/treetracker-wallet-api-deployment.yaml#L42-L51), [manifest&nbsp;2](https://github.com/Greenstand/treetracker-wallet-api/blob/e95c15a/deployment/base/treetracker-wallet-api-db-migration-job.yaml#L25-L31) |
+| treetracker-web-map-api | read | [manifest](https://github.com/Greenstand/treetracker-web-map-api/blob/22add6a/deployment/base/treetracker-webmap-api-deployment.yml#L31-L35) |
 
 <!-- END shared resource shared-database uses -->
 
@@ -465,13 +474,14 @@ The names that you see in the manifests (each secret is a Kubernetes Secret):
 |---|---|
 | Secret | `database-connection` |
 | Secret | `database-migration-connection` |
+| Secret | `dbconnection` |
 | Secret | `query-api-database-connection` |
 | Secret | `treetracker-api-database-connection` |
 | Schema | `field_data` |
 | Schema | `treetracker` |
 | Schema | `wallet` |
 
-Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-11).
+Each fact was checked at the snapshot of its code repo (generated 2026-09-03 to 2026-12-13).
 
 <!-- END shared resource shared-database names -->
 
@@ -479,7 +489,8 @@ Notes:
 
 - A code repo with the use "write" also reads the database.
 - treetracker-admin-api, treetracker-query-api, and treetracker-tile-server set no schema in
-  their manifests (checked 2026-10-24).
+  their manifests (checked 2026-10-24). treetracker-web-map-api sets no schema in its manifests
+  either (checked 2026-12-13).
 - treetracker-wallet-api reads its schema from the Kubernetes Secret. Its migration job adds
   the schema `wallet` to the connection.
 - The Airflow DAGs of treetracker-airflow-dags also read and write the database. They get the

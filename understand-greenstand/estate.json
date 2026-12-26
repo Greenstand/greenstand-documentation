@@ -72,6 +72,10 @@
           "description": "The public web map of trees, planters, organizations, and tokens. Next.js, React, Leaflet."
         },
         {
+          "name": "treetracker-web-map-api",
+          "description": "The API of the web map: tree points, clusters, tree details, entities, and the nearest tree. Node.js, Express, PostgreSQL."
+        },
+        {
           "name": "treetracker-tile-server",
           "formerNames": ["node-mapnik-1"],
           "description": "A fork of node-mapnik. The Greenstand part is the tile server that renders the web map tiles from PostGIS."
